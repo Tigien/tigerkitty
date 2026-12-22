@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+<title>Bannerlord save editor</title>
+<meta name="claude:search" content="A browser tool for editing Mount &amp; Blade II: Bannerlord campaign saves (.sav). Open a save, tick changes such as owning every fief, maxed projects, loyalty, relations, peace, family, governors, army, legendary gear and skills, then download an edited copy. Runs entirely in the page; nothing is uploaded. Also called a Bannerlord cheat or save game editor.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one calm column. Summary strip first, then four tick-box groups, then the result log and one apply button. */
+:root {
+  --bg: #eef0ed; --surface: #f9faf8; --ink: #1c2321; --muted: #5a6661; --line: #d3d9d4;
+  --accent: #1c6b5a; --accent-ink: #ffffff; --warn: #9a5b00; --warn-bg: #f6ecd8; --ok: #1c6b5a;
+  --field: #ffffff; --focus: #2b7fd1;
+  --display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; --body: 'Inter', 'Segoe UI', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211f; --ink: #e6ebe8; --muted: #98a6a0; --line: #2c3633;
+  --accent: #4fc2a5; --accent-ink: #06201a; --warn: #e0a850; --warn-bg: #2f2616; --ok: #4fc2a5; --field: #141a18; --focus: #6cb0f2; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211f; --ink: #e6ebe8; --muted: #98a6a0; --line: #2c3633;
+  --accent: #4fc2a5; --accent-ink: #06201a; --warn: #e0a850; --warn-bg: #2f2616; --ok: #4fc2a5; --field: #141a18; --focus: #6cb0f2; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 18px; min-width: 0; }
+h1 { font: 700 30px/1.15 var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font: 700 19px/1.2 var(--display); margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 6px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#drop { display: block; border: 1.5px dashed var(--line); background: var(--surface); border-radius: 10px; padding: 18px; cursor: pointer; }
+#drop:hover, #drop.over { border-color: var(--accent); }
+#drop.loaded { border-style: solid; }
+#drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+#drop strong { font-family: var(--mono); font-weight: 500; }
+#file-status { color: var(--muted); }
+.note { background: var(--warn-bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+.note b { color: var(--warn); }
+[hidden] { display: none !important; }
+#stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.stat b { font: 700 18px/1.2 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat span { font-size: 12px; color: var(--muted); }
+.stat.warn b { color: var(--warn); } .stat.ok b { color: var(--ok); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 14px/1 var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 10px 14px; border-radius: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.small { padding: 8px 11px; font-size: 13px; }
+.btn.ghost { background: transparent; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 13px 20px; font-size: 15px; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 4px; min-width: 0; }
+.sub { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+.opts { display: grid; }
+.opt { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; min-width: 0; }
+.opt:first-child { border-top: 0; }
+.opt.off { opacity: .6; }
+.opt-head { display: flex; align-items: center; gap: 10px; }
+.opt-title { font-weight: 600; cursor: pointer; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; margin: 0; }
+.desc { color: var(--muted); font-size: 13.5px; padding-left: 28px; max-width: 70ch; }
+.warn-t { color: var(--warn); }
+.fields { display: flex; flex-wrap: wrap; gap: 10px 18px; padding-left: 28px; align-items: center; }
+.field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.flabel, .unit { color: var(--muted); font-size: 13.5px; }
+input[type=number], input[type=text], select { font: 14px var(--body); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0; max-width: 100%; }
+input[type=number] { width: 9.5em; font-variant-numeric: tabular-nums; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.chk { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer; }
+.troops { display: grid; gap: 8px; padding-left: 28px; }
+.troop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.troop input[type=text] { flex: 1 1 220px; font-family: var(--mono); font-size: 13px; }
+.troop input[type=number] { width: 7em; }
+.army-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding-left: 28px; }
+.result { display: grid; gap: 8px; }
+pre#result { margin: 0; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font: 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 4em; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#hint { color: var(--muted); font-size: 14px; }
+#savebar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+#save-name { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+#save-msg { color: var(--muted); font-size: 13.5px; }
+@media (prefers-reduced-motion: no-preference) { .btn { transition: border-color .15s, filter .15s; } }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Bannerlord save editor</h1>
+    <p class="lede">Open a campaign save, tick the changes you want, and download an edited copy. Everything runs in this page. Your save is never uploaded.</p>
+  </header>
+
+  <label id="drop" for="file">
+    <input type="file" id="file" accept=".sav">
+    <div><strong>Choose a save file</strong> or drop it here</div>
+    <div id="file-status">Saves are in Documents\Mount and Blade II Bannerlord\Game Saves\Native.</div>
+  </label>
+
+  <p class="note"><b>Back up first.</b> Edits are made by reading the save format directly. They have been checked by re-reading the edited files, not by playing them in the game. Keep your original file as a backup and load the edited copy as a new save.</p>
+
+  <div id="stats" hidden></div>
+
+  <div id="editor" hidden>
+    <div class="bar">
+      <button type="button" class="btn small" id="t-all">Tick everything</button>
+      <button type="button" class="btn small" id="t-none">Clear all ticks</button>
+      <button type="button" class="btn small" id="t-usual">Tick the usual set</button>
+    </div>
+    <div id="groups" style="display:grid;gap:18px;margin-top:18px"></div>
+    <datalist id="troopids"></datalist>
+
+    <section class="result" style="margin-top:18px">
+      <h2>Result</h2>
+      <pre id="result" aria-live="polite">Nothing applied yet.</pre>
+      <div class="actions">
+        <button type="button" class="btn primary" id="apply" disabled>Apply edits and download</button>
+        <span id="hint">Open a save to begin.</span>
+      </div>
+      <div id="savebar" hidden>
+        <span id="save-name"></span>
+        <button type="button" class="btn small" id="save-again">Save again</button>
+        <span id="save-msg"></span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>const COMPACT = {"Campaign":{"id":330016,"m":{"EnabledCheatsBefore":[3,83],"PlatformID":[3,82],"UniqueGameId":[3,80],"CampaignObjectManager":[3,211],"IsCraftingEnabled":[3,3],"IsBannerEditorEnabled":[3,4],"IsFaceGenEnabled":[3,5],"QuestManager":[3,8],"IssueManager":[3,9],"FactionManager":[3,11],"CharacterRelationManager":[3,12],"Romance":[3,14],"PlayerCaptivity":[3,16],"PlayerDefaultFaction":[3,17],"MapStateData":[3,28],"MapTimeTracker":[3,100],"GameMode":[3,37],"PlayerProgress":[3,38],"SiegeEventManager":[3,40],"MapEventManager":[3,41],"MapMarkerManager":[3,43],"_curMapFrame":[3,45],"PlayerEncounter":[3,54],"BarterManager":[3,58],"IsMainHeroDisguised":[3,69],"MainParty":[3,60],"CampaignInformationManager":[3,62],"VisualTrackerManager":[3,63],"PlayerTraitDeveloper":[3,68],"_campaignPeriodicEventManager":[3,210],"_isMainPartyWaiting":[3,53],"_newGameVersion":[3,344],"_previouslyUsedModules":[3,78],"_campaignMapSceneXmlCrc":[3,85],"_campaignMapSceneNavigationMeshCrc":[3,86],"_usedGameVersions":[3,81],"_campaignBehaviorManager":[3,7],"Options":[3,2],"TournamentManager":[3,13],"IsSinglePlayerReferencesInitialized":[3,27],"LastTimeControlMode":[3,31],"MainHeroIllDays":[3,30],"_customManagers":[3,42],"UnlockedFigureheadsByMainHero":[3,333],"_lastPartyIndex":[3,79],"_cameraFollowParty":[3,61],"_logEntryHistory":[3,64],"KingdomManager":[3,65],"_playerFormationPreferences":[3,77]}},"CampaignStoryMode":{"id":320001,"m":{"StoryMode":[4,9999],"EnabledCheatsBefore":[3,83],"PlatformID":[3,82],"UniqueGameId":[3,80],"CampaignObjectManager":[3,211],"IsCraftingEnabled":[3,3],"IsBannerEditorEnabled":[3,4],"IsFaceGenEnabled":[3,5],"QuestManager":[3,8],"IssueManager":[3,9],"FactionManager":[3,11],"CharacterRelationManager":[3,12],"Romance":[3,14],"PlayerCaptivity":[3,16],"PlayerDefaultFaction":[3,17],"MapStateData":[3,28],"MapTimeTracker":[3,100],"GameMode":[3,37],"PlayerProgress":[3,38],"SiegeEventManager":[3,40],"MapEventManager":[3,41],"MapMarkerManager":[3,43],"_curMapFrame":[3,45],"PlayerEncounter":[3,54],"BarterManager":[3,58],"IsMainHeroDisguised":[3,69],"MainParty":[3,60],"CampaignInformationManager":[3,62],"VisualTrackerManager":[3,63],"PlayerTraitDeveloper":[3,68],"_campaignPeriodicEventManager":[3,210],"_isMainPartyWaiting":[3,53],"_newGameVersion":[3,344],"_previouslyUsedModules":[3,78],"_campaignMapSceneXmlCrc":[3,85],"_campaignMapSceneNavigationMeshCrc":[3,86],"_usedGameVersions":[3,81],"_campaignBehaviorManager":[3,7],"Options":[3,2],"TournamentManager":[3,13],"IsSinglePlayerReferencesInitialized":[3,27],"LastTimeControlMode":[3,31],"MainHeroIllDays":[3,30],"_customManagers":[3,42],"UnlockedFigureheadsByMainHero":[3,333],"_lastPartyIndex":[3,79],"_cameraFollowParty":[3,61],"_logEntryHistory":[3,64],"KingdomManager":[3,65],"_playerFormationPreferences":[3,77]}},"Hero":{"id":330048,"m":{"StaticBodyProperties":[3,100],"Weight":[3,111],"Build":[3,112],"EncyclopediaText":[3,190],"IsFemale":[3,200],"_battleEquipment":[3,210],"_civilianEquipment":[3,220],"_stealthEquipment":[3,881],"CaptivityStartTime":[3,240],"PreferredUpgradeFormation":[3,800],"IsMinorFactionHero":[3,320],"Occupation":[3,780],"DeathMark":[3,400],"DeathMarkKillerHero":[3,401],"LastKnownClosestSettlement":[3,411],"LastExaminedLogEntryID":[3,481],"PartyBelongedToAsPrisoner":[3,570],"LastMeetingTimeWithPlayer":[3,620],"RandomValue":[3,660],"LastTimeStampForActivity":[3,120],"VolunteerTypes":[3,130],"_passedTimeAtHomeSettlement":[3,160],"_characterObject":[3,170],"_firstName":[3,180],"_name":[3,181],"_heroState":[3,260],"_heroTraits":[3,270],"_heroPerks":[3,280],"_heroSkills":[3,290],"_characterAttributes":[3,301],"Level":[3,370],"HiddenInEncyclopedia":[3,810],"_companionOf":[3,380],"_health":[3,430],"_defaultAge":[3,441],"_birthDay":[3,440],"_deathDay":[3,450],"_power":[3,460],"_clan":[3,500],"_originClan":[3,501],"_supporterOf":[3,510],"_governorOf":[3,520],"_ownedWorkshops":[3,530],"Culture":[3,551],"_partyBelongedTo":[3,560],"_stayingInSettlement":[3,580],"SpecialItems":[3,590],"_isKnownToPlayer":[3,412],"_hasMet":[3,610],"_bornSettlement":[3,630],"_gold":[3,650],"_father":[3,700],"_mother":[3,710],"_exSpouses":[3,720],"_spouse":[3,730],"_children":[3,740],"IsPregnant":[3,760],"_heroDeveloper":[3,770],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Clan":{"id":330032,"m":{"Name":[3,51],"InformalName":[3,52],"Culture":[3,53],"LastFactionChangeTime":[3,55],"AutoRecruitmentExpenses":[3,58],"EncyclopediaText":[3,56],"IsNoble":[3,140],"MercenaryAwardMultiplier":[3,65],"InitialHomeSettlement":[3,114],"IsRebelClan":[3,68],"IsMinorFaction":[3,69],"IsOutlaw":[3,70],"IsNomad":[3,71],"IsMafia":[3,72],"IsClanTypeMercenary":[3,73],"IsSect":[3,74],"IsUnderMercenaryService":[3,75],"ShouldStayInKingdomUntil":[3,188],"Color":[3,76],"Color2":[3,77],"BannerBackgroundColorPrimary":[3,111],"BannerBackgroundColorSecondary":[3,112],"BannerIconColor":[3,113],"IsBanditFaction":[3,85],"Renown":[3,88],"MainHeroCrimeRating":[3,89],"NotAttackableByPlayerUntilTime":[3,100],"_defaultPartyTemplate":[3,54],"_isEliminated":[3,97],"_minorFactionCharacterTemplates":[3,99],"_kingdom":[3,57],"_influence":[3,62],"_basicTroop":[3,82],"_leader":[3,83],"_banner":[3,84],"_tier":[3,91],"_aggressiveness":[3,120],"_tributeWallet":[3,130],"_home":[3,95],"_clanDebtToKingdom":[3,110],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Kingdom":{"id":330053,"m":{"Name":[3,1],"InformalName":[3,2],"EncyclopediaText":[3,3],"EncyclopediaTitle":[3,4],"EncyclopediaRulerTitle":[3,5],"Culture":[3,6],"InitialHomeSettlement":[3,17],"Color":[3,9],"_unresolvedDecisions":[3,10],"PrimaryBannerColor":[3,13],"SecondaryBannerColor":[3,14],"MainHeroCrimeRating":[3,15],"Banner":[3,16],"LastKingdomDecisionConclusionDate":[3,28],"LastMercenaryOfferTime":[3,41],"NotAttackableByPlayerUntilTime":[3,50],"MercenaryWallet":[3,70],"_rulingClan":[3,18],"_armies":[3,20],"PoliticalStagnation":[3,23],"_activePolicies":[3,26],"_isEliminated":[3,29],"_aggressiveness":[3,60],"_tributeWallet":[3,80],"_kingdomBudgetWallet":[3,81],"_callToWarWallet":[3,82],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Town":{"id":330103,"m":{"Workshops":[5,1005],"LastCapturedBy":[5,1030],"_prosperity":[5,1017],"GarrisonAutoRecruitmentIsEnabled":[5,1016],"_ownerClan":[5,1040],"_security":[5,1015],"_loyalty":[5,1014],"Buildings":[5,1006],"BuildingsInProgress":[5,1007],"BoostBuildingProcess":[5,1008],"_marketData":[5,1009],"_tradeTax":[5,1010],"InRebelliousState":[5,1011],"_governor":[5,1012],"_soldItems":[5,1013],"FoodStocks":[4,100],"Gold":[3,50],"IsOwnerUnassigned":[3,80],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Settlement":{"id":330095,"m":{"Party":[3,101],"BribePaid":[3,116],"SiegeEvent":[3,111],"IsActive":[3,112],"NearbyLandThreatIntensity":[3,115],"NearbyNavalThreatIntensity":[3,139],"NearbyLandAllyIntensity":[3,128],"NearbyNavalAllyIntensity":[3,140],"SettlementHitPoints":[3,121],"SettlementComponent":[3,152],"GarrisonWagePaymentLimit":[3,122],"LastThreatTime":[3,137],"SiegeEngines":[3,149],"NumberOfTroopsKilledOnSide":[3,150],"SiegeStrategy":[3,151],"Alleys":[3,133],"LocationComplex":[3,138],"CurrentSiegeState":[3,142],"HasVisited":[3,107],"LastVisitTimeOfOwner":[3,110],"_isVisible":[3,113],"_nextLocatable":[3,117],"_readyMilitia":[3,119],"_settlementWallSectionHitPointsRatioList":[3,120],"_boundVillages":[3,129],"_lastAttackerParty":[3,131],"_siegeEngineMissiles":[3,148],"Stash":[3,145],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Workshop":{"id":330115,"m":{"WorkshopType":[3,105],"LastRunCampaignTime":[3,115],"Capital":[3,111],"InitialCapital":[3,112],"_settlement":[3,100],"_tag":[3,101],"_owner":[3,102],"_customName":[3,103],"_productionProgress":[3,104]}},"WorkshopType":{"id":330116,"m":{"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Army":{"id":330003,"m":{"ArmyType":[2,3],"ArmyOwner":[2,4],"Cohesion":[2,5],"Morale":[2,13],"LeaderParty":[2,14],"Name":[2,17],"_parties":[2,1],"_creationTime":[2,19],"_armyGatheringStartTime":[2,7],"_armyIsDispersing":[2,10],"_numberOfBoosts":[2,11],"_kingdom":[2,15],"_aiBehaviorObject":[2,16],"_inactivityCounter":[2,20]}},"TextObject":{"id":null,"m":{}},"HeroDeveloper":{"id":330029,"m":{"UnspentFocusPoints":[2,101],"UnspentAttributePoints":[2,102],"Hero":[2,103],"_skillXps":[2,0],"_newFocuses":[2,100],"_totalXp":[2,130]}},"Equipment":{"id":10016,"m":{"_equipmentType":[2,1],"_itemSlots":[2,2]}},"CharacterObject":{"id":330030,"m":{"_heroObject":[4,101],"_originCharacter":[4,103],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Village":{"id":330112,"m":{"LastDemandSatisfiedTime":[4,105],"Hearth":[4,108],"TradeTaxAccumulated":[4,110],"_villageState":[4,104],"_bound":[4,106],"_marketData":[4,107],"Gold":[3,50],"IsOwnerUnassigned":[3,80],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"Building":{"id":330013,"m":{"Town":[2,6],"_buildingType":[2,0],"BuildingProgress":[2,1],"IsCurrentlyDefault":[2,2],"_currentLevel":[2,3],"_hitpoints":[2,5]}},"BuildingType":{"id":330015,"m":{"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"StanceLink":{"id":330188,"m":{"Faction1":[2,20],"Faction2":[2,30],"ShipCasualties1":[2,80],"ShipCasualties2":[2,90],"_stanceType":[2,0],"BehaviorPriority":[2,3],"_warStartDate":[2,40],"_peaceDeclarationDate":[2,50],"_troopCasualties1":[2,60],"_troopCasualties2":[2,70],"_successfulSieges1":[2,110],"_successfulSieges2":[2,120],"_successfulRaids1":[2,130],"_successfulRaids2":[2,140],"_totalTributePaidFrom1To2":[2,211],"_dailyTributeFrom1To2":[2,220],"_dailyTributeInstallments":[2,221],"_successfulTownSieges1":[2,230],"_successfulTownSieges2":[2,240]}},"MobileParty":{"id":330074,"m":{"LastVisitedSettlement":[4,1002],"Bearing":[4,1004],"HasLandNavigationCapability":[4,1099],"Aggressiveness":[4,1009],"ArmyPositionAdder":[4,1005],"Objective":[4,1090],"Ai":[4,1019],"Party":[4,1020],"IsActive":[4,1023],"ShortTermBehavior":[4,1050],"IsPartyTradeActive":[4,1958],"PartyTradeTaxGold":[4,1957],"StationaryStartTime":[4,1960],"ShouldJoinPlayerBattles":[4,1080],"IsDisbanding":[4,1081],"Anchor":[4,1092],"EndPositionForNavigationTransition":[4,223],"NavigationTransitionDuration":[4,1097],"Scout":[4,1070],"Engineer":[4,1072],"AverageFleeTargetDirection":[4,1071],"Surgeon":[4,1073],"FirstMate":[4,1076],"Navigator":[4,1077],"_currentSettlement":[4,1001],"_attachedTo":[4,1046],"HasUnpaidWages":[4,1006],"_eventPositionAdder":[4,1060],"_isInRaftState":[4,1026],"IsInfoHidden":[4,1040],"_isVisible":[4,1024],"_isInspected":[4,1025],"_disorganizedUntilTime":[4,1955],"_besiegerCamp":[4,1059],"_targetParty":[4,1048],"_targetSettlement":[4,1049],"_targetPosition":[4,224],"_customHomeSettlement":[4,1034],"_army":[4,1035],"_isCurrentlyUsedByAQuest":[4,1959],"_partyTradeGold":[4,1956],"_ignoredUntilTime":[4,1063],"_pathMode":[4,211],"_pathLastPosition":[4,220],"NextTargetPosition":[4,221],"MoveTargetPoint":[4,222],"PartyMoveMode":[4,215],"_formationPosition":[4,216],"MoveTargetParty":[4,217],"_defaultBehavior":[4,218],"_isCurrentlyAtSea":[4,1110],"_isTargetingPort":[4,1094],"_navigationTransitionStartTime":[4,1096],"_desiredAiNavigationType":[4,1093],"_actualClan":[4,1120],"_moraleDueToEvents":[4,1200],"_position":[4,225],"_partyComponent":[4,210],"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"PartyBase":{"id":330077,"m":{"Settlement":[2,1],"MobileParty":[2,2],"MemberRoster":[2,3],"PrisonRoster":[2,4],"ItemRoster":[2,5],"RandomValue":[2,210],"CustomName":[2,216],"CustomBanner":[2,215],"_remainingFoodPercentage":[2,15],"_lastEatingTime":[2,182],"_customOwner":[2,8],"_index":[2,9],"_mapEventSide":[2,200],"_numberOfMenWithHorse":[2,17],"_ships":[2,20]}},"TroopRoster":{"id":330093,"m":{"OwnerParty":[2,2],"data":[2,0],"_count":[2,1]}},"ItemRoster":{"id":330091,"m":{"_data":[2,0],"_count":[2,1]}},"HeroRelations":{"id":330186,"m":{"_relations":[2,1]}},"GarrisonPartyComponent":{"id":330273,"m":{"Settlement":[3,1]}},"MapTimeTracker":{"id":330024,"m":{"_numTicks":[2,0],"_deltaTimeInTicks":[2,1]}},"SkillObject":{"id":10039,"m":{"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"ItemObject":{"id":10032,"m":{"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"ItemModifier":{"id":10030,"m":{"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}},"CultureObject":{"id":330038,"m":{"StringId":[2,1],"Id":[2,2],"IsRegistered":[2,3]}}};</script>
+<script>/* Bannerlord save container reader / writer (runs in browser and Node). */
+const BLCore = (function (C) {
+'use strict';
+const te = new TextEncoder(), td = new TextDecoder();
+
+// ---------- byte helpers ----------
+const s24 = (b, o) => { const v = b[o] | (b[o + 1] << 8) | (b[o + 2] << 16); return v & 0x800000 ? v - 0x1000000 : v; };
+const i32 = (b, o) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+const i16 = (b, o) => { const v = u16(b, o); return v & 0x8000 ? v - 0x10000 : v; };
+const dvOf = (b, o, n) => new DataView(b.buffer, b.byteOffset + o, n);
+const f32 = (b, o) => dvOf(b, o, 4).getFloat32(0, true);
+const i64 = (b, o) => dvOf(b, o, 8).getBigInt64(0, true);
+function cat(...parts) {
+  if (parts.length === 1 && Array.isArray(parts[0])) parts = parts[0];
+  let n = 0; for (const p of parts) n += p.length;
+  const out = new Uint8Array(n); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+const hx = s => { s = s.replace(/\s+/g, ''); const o = new Uint8Array(s.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16); return o; };
+const P32 = v => { const o = new Uint8Array(4); dvOf(o, 0, 4).setInt32(0, v, true); return o; };
+const PF = v => { const o = new Uint8Array(4); dvOf(o, 0, 4).setFloat32(0, v, true); return o; };
+const P64 = v => { const o = new Uint8Array(8); dvOf(o, 0, 8).setBigInt64(0, BigInt(v), true); return o; };
+const P16 = v => { const o = new Uint8Array(2); dvOf(o, 0, 2).setInt16(0, v, true); return o; };
+
+// ---------- archive ----------
+class Archive {
+  constructor(folders, entries) { this.folders = folders; this.entries = entries; }
+  static parse(b) {
+    let o = 0;
+    const nf = i32(b, o); o += 4;
+    const folders = [];
+    for (let k = 0; k < nf; k++) { folders.push([s24(b, o), s24(b, o + 3), s24(b, o + 6), b[o + 9]]); o += 10; }
+    const ne = i32(b, o); o += 4;
+    const entries = [];
+    for (let k = 0; k < ne; k++) {
+      const f = s24(b, o), i = s24(b, o + 3), x = b[o + 6], sz = u16(b, o + 7);
+      entries.push({ f, i, x, d: b.subarray(o + 9, o + 9 + sz) });
+      o += 9 + sz;
+    }
+    if (o !== b.length) throw new Error('archive size mismatch');
+    return new Archive(folders, entries);
+  }
+  serialize() {
+    let n = 8 + this.folders.length * 10;
+    for (const e of this.entries) n += 9 + e.d.length;
+    const out = new Uint8Array(n); const dv = new DataView(out.buffer);
+    let o = 0;
+    dv.setInt32(o, this.folders.length, true); o += 4;
+    const w24 = (v) => { out[o++] = v & 255; out[o++] = (v >> 8) & 255; out[o++] = (v >> 16) & 255; };
+    for (const [p, g, l, x] of this.folders) { w24(p); w24(g); w24(l); out[o++] = x; }
+    dv.setInt32(o, this.entries.length, true); o += 4;
+    for (const e of this.entries) {
+      if (e.d.length > 65535) throw new Error('entry too large');
+      w24(e.f); w24(e.i); out[o++] = e.x; dv.setUint16(o, e.d.length, true); o += 2;
+      out.set(e.d, o); o += e.d.length;
+    }
+    return out;
+  }
+}
+
+// ---------- compression ----------
+async function inflateRaw(u8) {
+  const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function deflateRaw(u8) {
+  const s = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+
+// ---------- save ----------
+class Save {
+  static async parse(ab) {
+    const u = new Uint8Array(ab);
+    const n = i32(u, 0);
+    if (n <= 0 || n > 1 << 22 || u[4] !== 0x7b) throw new Error('This does not look like a Bannerlord save (.sav).');
+    const s = new Save();
+    s.meta = td.decode(u.subarray(4, 4 + n));
+    let raw;
+    try { raw = await inflateRaw(u.subarray(4 + n)); } catch (e) { throw new Error('Could not decompress the save data.'); }
+    let o = 0;
+    const rint = () => { const v = i32(raw, o); o += 4; return v; };
+    const hl = rint(); s.header = raw.subarray(o, o + hl); o += hl;
+    const no = rint(); s.objects = new Array(no);
+    for (let k = 0; k < no; k++) { const l = rint(); s.objects[k] = raw.subarray(o, o + l); o += l; }
+    const nc = rint(); s.containers = new Array(nc);
+    for (let k = 0; k < nc; k++) { const l = rint(); s.containers[k] = raw.subarray(o, o + l); o += l; }
+    const sl = rint(); s.strings = raw.subarray(o, o + sl); o += sl;
+    if (o !== raw.length) throw new Error('Unexpected trailing data in the save.');
+    return s;
+  }
+  packRaw() {
+    const parts = [P32(this.header.length), this.header, P32(this.objects.length)];
+    for (const b of this.objects) parts.push(P32(b.length), b);
+    parts.push(P32(this.containers.length));
+    for (const b of this.containers) parts.push(P32(b.length), b);
+    parts.push(P32(this.strings.length), this.strings);
+    return cat(parts);
+  }
+  async toBytes() {
+    const comp = await deflateRaw(this.packRaw());
+    const meta = te.encode(this.meta);
+    return cat(P32(meta.length), meta, comp);
+  }
+}
+
+// ---------- SaveId ----------
+function readSaveId(b, o) {
+  const k = b[o++];
+  if (k === 0) return [{ k: 'T', id: i32(b, o) }, o + 4];
+  if (k === 1) {
+    o += 1; const base = i32(b, o); o += 4; const n = b[o++]; const args = [];
+    for (let j = 0; j < n; j++) { const r = readSaveId(b, o); args.push(r[0]); o = r[1]; }
+    return [{ k: 'G', base, args }, o];
+  }
+  if (k === 2) {
+    const ct = b[o++]; const a = readSaveId(b, o); o = a[1];
+    if (ct === 2) { const v = readSaveId(b, o); return [{ k: 'C', ct, a: a[0], v: v[0] }, v[1]]; }
+    return [{ k: 'C', ct, a: a[0] }, o];
+  }
+  throw new Error('bad saveid kind ' + k);
+}
+
+// ---------- document ----------
+const KEYS = {};
+function memKey(cm) {
+  let k = KEYS[cm];
+  if (k === undefined) {
+    const p = cm.split('.'); const c = C[p[0]]; const mm = c && c.m[p[1]];
+    k = mm ? mm[0] + ',' + mm[1] : null; KEYS[cm] = k;
+  }
+  return k;
+}
+
+class Doc {
+  constructor(save) {
+    this.s = save;
+    this.hdr = Archive.parse(save.header);
+    this.nObj = save.objects.length;
+    this.tid = new Int32Array(this.nObj).fill(-1);
+    this.cEnt = new Array(save.containers.length);
+    this.cInfo = new Array(save.containers.length);
+    this.cfg = null;
+    for (const e of this.hdr.entries) {
+      if (e.x === 8) { const r = readSaveId(e.d, 0); if (r[0].k === 'T') this.tid[e.f] = r[0].id; }
+      else if (e.x === 9) { const cid = e.f - this.nObj; this.cEnt[cid] = e; const r = readSaveId(e.d, 0); this.cInfo[cid] = { sid: r[0], ct: e.d[r[1]], end: r[1] }; }
+      else if (e.x === 7) this.cfg = e;
+    }
+    this.byTid = new Map();
+    for (let k = 0; k < this.nObj; k++) { const t = this.tid[k]; let a = this.byTid.get(t); if (!a) this.byTid.set(t, a = []); a.push(k); }
+    this.strArch = Archive.parse(save.strings);
+    this.strings = [];
+    for (const e of this.strArch.entries) if (e.x === 10) this.strings[e.i] = td.decode(e.d.subarray(4, 4 + i32(e.d, 0)));
+    this.oc = new Map(); this.dirtyO = new Set();
+    this.cc = new Map(); this.dirtyC = new Set();
+    this.hdrDirty = false; this.strDirty = false;
+  }
+  of(cls) {
+    const c = C[cls]; if (!c || c.id == null) return [];
+    return this.byTid.get(c.id) || [];
+  }
+  ofAny(...cls) { return [].concat(...cls.map(c => this.of(c))); }
+  // object archive + member index
+  obj(oid) {
+    let o = this.oc.get(oid);
+    if (!o) {
+      const a = Archive.parse(this.s.objects[oid]); const idx = new Map();
+      for (const e of a.entries) if (e.f === 0 && (e.x === 2 || e.x === 3)) idx.set(e.d[1] + ',' + i16(e.d, 2), e);
+      o = { a, idx }; this.oc.set(oid, o);
+    }
+    return o;
+  }
+  ent(oid, cm) { const k = memKey(cm); return k ? this.obj(oid).idx.get(k) || null : null; }
+  has(oid, cm) { return !!this.ent(oid, cm); }
+  ref(oid, cm) { const e = this.ent(oid, cm); return e ? i32(e.d, 4) : undefined; }
+  int(oid, cm) { const e = this.ent(oid, cm); return e ? i32(e.d, 9) : undefined; }
+  flt(oid, cm) { const e = this.ent(oid, cm); return e ? f32(e.d, 9) : undefined; }
+  bool(oid, cm) { const e = this.ent(oid, cm); return e ? e.d[9] !== 0 : undefined; }
+  l64(oid, cm) { const e = this.ent(oid, cm); return e ? i64(e.d, 9) : undefined; }
+  en(oid, cm) {
+    const e = this.ent(oid, cm); if (!e) return undefined;
+    const r = readSaveId(e.d, 4); const n = i32(e.d, r[1]);
+    return td.decode(e.d.subarray(r[1] + 4, r[1] + 4 + n));
+  }
+  _w(oid, e, nd) { e.d = nd; this.dirtyO.add(oid); return true; }
+  setRef(oid, cm, v) { const e = this.ent(oid, cm); if (!e) return false; const nd = e.d.slice(); dvOf(nd, 4, 4).setInt32(0, v, true); return this._w(oid, e, nd); }
+  setInt(oid, cm, v) { const e = this.ent(oid, cm); if (!e) return false; const nd = e.d.slice(); dvOf(nd, 9, 4).setInt32(0, v, true); return this._w(oid, e, nd); }
+  setFlt(oid, cm, v) { const e = this.ent(oid, cm); if (!e) return false; const nd = e.d.slice(); dvOf(nd, 9, 4).setFloat32(0, v, true); return this._w(oid, e, nd); }
+  setBool(oid, cm, v) { const e = this.ent(oid, cm); if (!e) return false; const nd = e.d.slice(); nd[9] = v ? 1 : 0; return this._w(oid, e, nd); }
+  setEn(oid, cm, s) {
+    const e = this.ent(oid, cm); if (!e) return false;
+    const r = readSaveId(e.d, 4); const b = te.encode(s);
+    return this._w(oid, e, cat(e.d.subarray(0, r[1]), P32(b.length), b));
+  }
+  sid(oid) { if (oid < 0) return null; const e = this.obj(oid).idx.get('2,1'); return e ? this.strings[i32(e.d, 4)] : null; }
+  // struct child folder of an object: entries of struct member `cm` (mt 4, val = local index)
+  structOf(oid, cm) {
+    const e = this.ent(oid, cm); if (!e || e.d[0] !== 4) return null;
+    const loc = i32(e.d, 4); const a = this.obj(oid).a;
+    const f = a.folders.find(f => f[0] === 0 && f[2] === loc && f[3] === 2);
+    return f ? { a, g: f[1] } : null;
+  }
+  // containers
+  carch(cid) {
+    let a = this.cc.get(cid);
+    if (!a) { a = Archive.parse(this.s.containers[cid]); this.cc.set(cid, a); }
+    return a;
+  }
+  markC(cid) { this.dirtyC.add(cid); }
+  setCount(cid, n) {
+    const e = this.cEnt[cid]; const o = this.cInfo[cid].end + 1;
+    const nd = e.d.slice(); dvOf(nd, o, 4).setInt32(0, n, true); e.d = nd; this.hdrDirty = true;
+  }
+  count(cid) { return i32(this.cEnt[cid].d, this.cInfo[cid].end + 1); }
+  // dictionary helpers: returns [{i, k: entry, v: entry}]
+  dict(cid) {
+    const a = this.carch(cid); const m = new Map();
+    for (const e of a.entries) { if (e.f !== 0) continue; if (e.x !== 4 && e.x !== 5) continue; let r = m.get(e.i); if (!r) m.set(e.i, r = { i: e.i }); if (e.x === 4) r.k = e; else r.v = e; }
+    return [...m.values()].sort((p, q) => p.i - q.i);
+  }
+  list(cid) { return this.carch(cid).entries.filter(e => e.f === 0 && e.x === 5).sort((p, q) => p.i - q.i); }
+  addContainer(hdrData, arch) {
+    const cid = this.s.containers.length;
+    this.s.containers.push(new Uint8Array(0));
+    this.cc.set(cid, arch); this.dirtyC.add(cid);
+    this.hdr.folders.push([-1, this.nObj + cid, cid, 3]);
+    const ent = { f: this.nObj + cid, i: -1, x: 9, d: hdrData };
+    const at = this.hdr.entries.length - 1;
+    if (this.hdr.entries[at].x !== 7) throw new Error('header layout');
+    this.hdr.entries.splice(at, 0, ent);
+    const cfg = this.hdr.entries[this.hdr.entries.length - 1];
+    const nd = cfg.d.slice(); dvOf(nd, 8, 4).setInt32(0, i32(cfg.d, 8) + 1, true); cfg.d = nd; this.cfg = cfg;
+    this.cEnt.push(ent); const r = readSaveId(hdrData, 0); this.cInfo.push({ sid: r[0], ct: hdrData[r[1]], end: r[1] });
+    this.hdrDirty = true;
+    return cid;
+  }
+  addString(str) {
+    const b = te.encode(str); const id = this.strings.length;
+    this.strArch.entries.push({ f: 0, i: id, x: 10, d: cat(P32(b.length), b) });
+    this.strings.push(str);
+    const cfg = this.cfg; const nd = cfg.d.slice(); dvOf(nd, 4, 4).setInt32(0, id + 1, true); cfg.d = nd;
+    this.hdrDirty = true; this.strDirty = true;
+    return id;
+  }
+  commit() {
+    for (const oid of this.dirtyO) this.s.objects[oid] = this.obj(oid).a.serialize();
+    for (const cid of this.dirtyC) this.s.containers[cid] = this.cc.get(cid).serialize();
+    if (this.hdrDirty) this.s.header = this.hdr.serialize();
+    if (this.strDirty) this.s.strings = this.strArch.serialize();
+  }
+  async toBytes() { this.commit(); return this.s.toBytes(); }
+}
+
+return { Archive, Save, Doc, readSaveId, util: { s24, i32, i16, u16, f32, i64, cat, hx, P32, PF, P64, P16, te, td, dvOf } };
+});
+if (typeof module !== 'undefined') module.exports = BLCore;
+</script>
+<script>/* Editing routines for Bannerlord saves. Needs BLCore (core.js) and the compact member map. */
+const BLEdit = (function (BL, C) {
+'use strict';
+const U = BL.util, Archive = BL.Archive;
+const TICKS_PER_YEAR = 7.2576e10;
+
+// ---------- item classifier (legendary modifier by item id) ----------
+const OVR = { nord_long_two_handed_t3: ['weapon', 'legendary_sword'], aserai_horseman_armor: ['armor', 'legendary_chain'],
+  empire_horseman_armor: ['armor', 'legendary_chain'], aserai_horseman_shoulder: ['armor', 'legendary_cloth'],
+  empire_horseman_boots: ['armor', 'legendary_chain'], head_piece: ['armor', 'legendary_plate'] };
+const MODFALL = { legendary_axe_throwing: 'legendary_knife_throwing' };
+const GOODS = new Set(['grain','fish','meat','butter','cheese','olives','wine','beer','date_fruit','grape','fur','hides','leather','linen','cotton','wool','iron','silver','jewelry','salt','spice','velvet','pottery','oil','tools','clay','flax','hardwood','charcoal','planks','felt','whale_oil','walrus_tusk','leopard_pelt','stolen_goods','trash','hog','sheep','cow','mule','camel','deer','bearhead','wolfhead','wolfhead_ulfhedinn','hunter','tuareg','head_piece','Broad_Skaen','tacky_bandit']);
+function classify(n) {
+  const s = n.toLowerCase();
+  if (OVR[n]) return OVR[n];
+  if (/(^|_)(horse|camel|mule|charger|warhorse|stallion|mare|sumpter|donkey|pony|ox|cow|sheep|hog|pig|chicken|goat)(_|$)/.test(s)) return null;
+  if (GOODS.has(n) || /^ironIngot/.test(n)) return null;
+  if (/banner|flag|standard|^town_order|tournament|_part$|saddle|barding|horse|camel|charger|mule|^bandit_leather_water/.test(s) && !/helm/.test(s) && !/shield/.test(s)) return null;
+  if (s === 'stealth_throwing_stone') return ['weapon', 'legendary_sling_stones'];
+  if (s === 'pugio') return ['weapon', 'legendary_sword'];
+  if (s.startsWith('varangian_bra')) return ['armor', 'legendary_leather'];
+  if (/arrow/.test(s)) return ['weapon', 'legendary_arrows'];
+  if (/bolt/.test(s)) return ['weapon', 'legendary_bolts'];
+  if (/sling.*stone|stones/.test(s)) return ['weapon', 'legendary_sling_stones'];
+  if (/sling/.test(s)) return ['weapon', 'legendary_sling'];
+  if (/crossbow/.test(s)) return ['weapon', 'legendary_crossbow'];
+  if (/(^|_)(bow|longbow|shortbow)(_|$)|bow$|_bow_|hunting_bow/.test(s) && !/crossbow/.test(s)) return ['weapon', 'legendary_bow'];
+  if (/knife|dagger|throwing_knife/.test(s) && /throw/.test(s)) return ['weapon', 'legendary_knife_throwing'];
+  if (/javelin|dart|throwing_spear|spear_throw|jarid|_jav/.test(s)) return ['weapon', 'legendary_spear_dart_throwing'];
+  if (/throwing_axe|axe_throw/.test(s)) return ['weapon', 'legendary_axe_throwing'];
+  if (/shield|buckler|adarga|pavise|heater|kite/.test(s) && !/shoulder/.test(s)) return ['weapon', 'legendary_shield'];
+  if (/lance|spear|polearm|pike|glaive|halberd|scythe|bill|voulge|trident|fork|poleax|_pole|guisarme|lucerne|partisan|ranseur|spetum|war_spear|billhook|mounted_spear|swordstaff|staff/.test(s)) return ['weapon', 'legendary_polearm'];
+  if (/mace|club|hammer|maul|flail|morningstar|cudgel|stick|spiked|lochaber/.test(s) && !/helm/.test(s)) return ['weapon', 'legendary_mace'];
+  if (/axe|cleaver|hatchet|tabar|bardiche|poleaxe/.test(s) && !/helm/.test(s)) return ['weapon', 'legendary_axe'];
+  if (/sword|sabre|saber|scimitar|falchion|claymore|spatha|gladius|blade|rapier|cutlass|kilij|messer|katzbalger|arming_sword|longsword|shortsword|knife|dagger|khopesh|seax|_sax|baselard|estoc/.test(s)) return ['weapon', 'legendary_sword'];
+  if (/helm|helmet|cap$|_cap|coif|crown|hood|turban|headwrap|kettle|circlet|mask|bascinet|sallet|barbute|nasal|cowl|headdress|veil|scarf|bandana|wreath|diadem|tiara|armet|cervelliere|skull|_hat|hat_|^hat|beret|taj|shemagh|keffiyeh|kuf|ghutra|fur_hat|wrap/.test(s)) return ['armor', 'legendary_plate'];
+  if (/boot|shoes|sandals|greaves|chausses|leggings|trousers|pants|hose|sabaton|footwear|_leg|socks|trunks|breeches|wraps$|caligae|slippers|kneepad|shin/.test(s)) return ['armor', 'legendary_chain'];
+  if (/glove|gauntlet|mitten|bracer|armwrap|vambrace|hand_|mitt|handwrap|handguard|wrist/.test(s)) return ['armor', 'legendary_leather'];
+  if (/cloak|cape|mantle|shawl|shoulder|pauldron|spaulder|epaulet|pelerine|poncho|_fur$|fur_cape|scarf/.test(s)) return ['armor', 'legendary_cloth'];
+  if (/outfit|padded|pelt|studded|leather_|cloth_|fur_|sloven|moccasin|neckguard|arm_guards|shoe|apron|silk|armor|armour|mail|plate|lamellar|cuirass|brigandine|hauberk|gambeson|aketon|tunic|robe|surcoat|jerkin|vest|coat|doublet|chain|scale|dress|shirt|overall|cote|jack|tabard|byrnie|bearskin|breastplate|harness|kaftan|caftan|thawb|tarboush|garment|cotehardie|civil|noble|peasant|lord|beggar|jupon|waistcoat|clothes|body|bodice|^a_|_a$|_b$|_c$/.test(s)) {
+    if (/plate|lamellar|cuirass|brigandine|scale|breastplate|coat_of_plates/.test(s)) return ['armor', 'legendary_plate'];
+    if (/chain|mail|hauberk|byrnie/.test(s)) return ['armor', 'legendary_chain'];
+    if (/leather|bearskin|jerkin|hide|fur/.test(s)) return ['armor', 'legendary_leather'];
+    return ['armor', 'legendary_cloth'];
+  }
+  return null;
+}
+
+// ---------- small helpers ----------
+const H = U.hx;
+const KEY_REF = H('00 00 ff ff'), VAL_INT = H('06 00 ff ff 00 31 75 00 00'), KEY_L = H('06 00 ff ff 00 39 75 00 00');
+const refEntry = (v) => U.cat(H('00 00 ff ff'), U.P32(v));
+function patchI32(e, off, v) { const nd = e.d.slice(); new DataView(nd.buffer).setInt32(off, v, true); e.d = nd; }
+function patchF32(e, off, v) { const nd = e.d.slice(); new DataView(nd.buffer).setFloat32(off, v, true); e.d = nd; }
+function titleOf(s) { return s ? s.replace(/^\{=[^}]*\}/, '') : s; }
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ---------- analysis ----------
+function analyze(d) {
+  const ctx = { problems: [] };
+  const heroes = d.of('Hero');
+  ctx.mh = heroes.find(h => d.sid(h) === 'main_hero');
+  if (ctx.mh === undefined) throw new Error('Could not find your hero in this save. It may be from a game version this page does not understand yet.');
+  ctx.clan = d.ref(ctx.mh, 'Hero._clan');
+  if (ctx.clan === undefined || ctx.clan < 0) throw new Error('Your hero has no clan in this save.');
+  ctx.heroes = heroes;
+  ctx.party = d.ref(ctx.mh, 'Hero._partyBelongedTo');
+  ctx.pbase = ctx.party >= 0 ? d.ref(ctx.party, 'MobileParty.Party') : -1;
+  ctx.mroster = ctx.pbase >= 0 ? d.ref(ctx.pbase, 'PartyBase.MemberRoster') : -1;
+  ctx.iroster = ctx.pbase >= 0 ? d.ref(ctx.pbase, 'PartyBase.ItemRoster') : -1;
+  ctx.towns = d.of('Town');
+  ctx.settlementOfTown = new Map();
+  for (const s of d.of('Settlement')) {
+    const comp = d.ref(s, 'Settlement.SettlementComponent');
+    if (comp >= 0 && d.tid[comp] === C.Town.id) ctx.settlementOfTown.set(comp, s);
+  }
+  ctx.isCastle = (t) => { const s = ctx.settlementOfTown.get(t); return !!s && (d.sid(s) || '').startsWith('castle'); };
+  ctx.kingdoms = d.of('Kingdom').map(k => {
+    const nm = d.ref(k, 'Kingdom.Name'); let name = d.sid(k);
+    const te = nm >= 0 ? d.obj(nm).idx.get('2,1') : null;
+    if (te) name = titleOf(d.strings[U.i32(te.d, 4)]) || name;
+    return { oid: k, id: d.sid(k), name, eliminated: d.bool(k, 'Kingdom._isEliminated'), ruler: d.ref(k, 'Kingdom._rulingClan') };
+  });
+  ctx.myKingdom = d.ref(ctx.clan, 'Clan._kingdom');
+  const mtt = d.of('MapTimeTracker')[0];
+  ctx.now = mtt !== undefined ? d.l64(mtt, 'MapTimeTracker._numTicks') : null;
+  // lookups by string id
+  ctx.charBySid = new Map(); ctx.troopIds = [];
+  for (const c of d.of('CharacterObject')) {
+    const s = d.sid(c); if (!s) continue;
+    ctx.charBySid.set(s, c);
+    if (d.ref(c, 'CharacterObject._heroObject') < 0) ctx.troopIds.push(s);
+  }
+  ctx.troopIds.sort();
+  ctx.items = new Map(); for (const i of d.of('ItemObject')) { const s = d.sid(i); if (s) ctx.items.set(s, i); }
+  ctx.mods = new Map(); for (const i of d.of('ItemModifier')) { const s = d.sid(i); if (s) ctx.mods.set(s, i); }
+  ctx.skills = d.of('SkillObject');
+  ctx.hasLegendary = [...ctx.mods.keys()].filter(k => k.startsWith('legendary_')).length;
+  // stats
+  const meta = d.s.meta;
+  const mget = (k) => { const m = meta.match(new RegExp('"' + k + '":"([^"]*)"')); return m ? m[1] : null; };
+  ctx.mget = mget;
+  ctx.stats = {
+    name: mget('CharacterName') || '', level: d.int(ctx.mh, 'Hero.Level'), gold: d.int(ctx.mh, 'Hero._gold'),
+    influence: d.flt(ctx.clan, 'Clan._influence'), renown: d.flt(ctx.clan, 'Clan.Renown'),
+    fiefsOwned: ctx.towns.filter(t => d.ref(t, 'Town._ownerClan') === ctx.clan).length, fiefsTotal: ctx.towns.length,
+    wars: d.of('StanceLink').filter(s => d.en(s, 'StanceLink._stanceType') === 'War').length,
+    workshops: (() => { const c = d.ref(ctx.mh, 'Hero._ownedWorkshops'); return c >= 0 ? d.count(c) : 0; })(),
+    army: 0, version: mget('ApplicationVersion') || '',
+    cheatMeta: mget('AchievementsDisabled') === '1',
+    cheatData: (() => { const c = d.ofAny('Campaign', 'CampaignStoryMode')[0]; return c !== undefined ? d.bool(c, 'Campaign.EnabledCheatsBefore') : false; })(),
+  };
+  if (ctx.mroster >= 0) {
+    const cid = d.ref(ctx.mroster, 'TroopRoster.data');
+    if (cid >= 0) { const el = structElems(d.carch(cid)); let n = 0; for (const k in el) { const f = el[k].fields[0]; if (f) n += U.i32(f.d, 9); } ctx.stats.army = n; }
+  }
+  ctx.kingdomName = ctx.myKingdom >= 0 ? (ctx.kingdoms.find(k => k.oid === ctx.myKingdom) || {}).name : null;
+  ctx.isRuler = ctx.myKingdom >= 0 && d.ref(ctx.myKingdom, 'Kingdom._rulingClan') === ctx.clan;
+  return ctx;
+}
+
+// roster struct elements
+function structElems(a) {
+  const elems = {}; const byFolder = new Map();
+  for (const e of a.entries) { let l = byFolder.get(e.f); if (!l) byFolder.set(e.f, l = []); l.push(e); }
+  for (const f of a.folders) {
+    if (f[3] !== 2 || f[0] !== 0) continue;
+    const ents = byFolder.get(f[1]) || []; const fields = {};
+    for (const e of ents) if (e.i >= 0 && e.x === 2) fields[U.i16(e.d, 2)] = e;
+    elems[f[2]] = { g: f[1], entries: ents, fields };
+  }
+  return elems;
+}
+function setFieldInt(el, loc, v) { patchI32(el.fields[loc], 9, v); }
+function cloneEl(el) { const entries = el.entries.map(e => ({ f: e.f, i: e.i, x: e.x, d: e.d.slice() })); const fields = {}; for (const e of entries) if (e.i >= 0 && e.x === 2) fields[U.i16(e.d, 2)] = e; return { g: el.g, entries, fields }; }
+
+// ---------- age / people helpers ----------
+function ageOf(d, ctx, h) {
+  const g = d.structOf(h, 'Hero._birthDay'); if (!g || ctx.now == null) return 30;
+  const e = g.a.entries.find(e => e.f === g.g && e.x === 2); if (!e) return 30;
+  return Number(ctx.now - U.i64(e.d, 9)) / TICKS_PER_YEAR;
+}
+function heroInfo(d, ctx, h) {
+  return { h, state: d.en(h, 'Hero._heroState'), occ: d.en(h, 'Hero.Occupation'), clan: d.ref(h, 'Hero._clan'), party: d.ref(h, 'Hero._partyBelongedTo'),
+    prison: d.ref(h, 'Hero.PartyBelongedToAsPrisoner'), spouse: d.ref(h, 'Hero._spouse'), father: d.ref(h, 'Hero._father'), mother: d.ref(h, 'Hero._mother'),
+    gov: d.ref(h, 'Hero._governorOf'), female: d.bool(h, 'Hero.IsFemale'), age: ageOf(d, ctx, h) };
+}
+const freeAdult = (i) => i.state === 'Active' && i.party < 0 && i.prison < 0 && i.age >= 18 && (i.occ === 'Lord' || i.occ === 'Wanderer');
+const related = (a, b) => (a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother) || a.h === b.father || a.h === b.mother || b.h === a.father || b.h === a.mother;
+
+function listAppend(d, cid, v) {
+  const a = d.carch(cid); const n = a.entries.filter(e => e.f === 0 && e.x === 5).length;
+  a.entries.push({ f: 0, i: n, x: 5, d: refEntry(v) }); d.setCount(cid, n + 1); d.markC(cid);
+}
+function listRemove(d, cid, v) {
+  const a = d.carch(cid); const vals = a.entries.filter(e => e.f === 0 && e.x === 5).sort((p, q) => p.i - q.i);
+  const keep = vals.filter(e => U.i32(e.d, 4) !== v);
+  if (keep.length === vals.length) return;
+  keep.forEach((e, k) => { e.i = k; });
+  a.entries = a.entries.filter(e => !(e.f === 0 && e.x === 5)).concat(keep); d.setCount(cid, keep.length); d.markC(cid);
+}
+
+// ---------- the operations ----------
+function opAchievements(d, ctx, log) {
+  const before = d.s.meta;
+  d.s.meta = d.s.meta.replace('"AchievementsDisabled":"1"', '"AchievementsDisabled":"0"');
+  let n = before !== d.s.meta ? 1 : 0;
+  for (const c of d.ofAny('Campaign', 'CampaignStoryMode')) if (d.bool(c, 'Campaign.EnabledCheatsBefore')) { d.setBool(c, 'Campaign.EnabledCheatsBefore', false); n++; }
+  log(n ? 'Cheat flag cleared (' + n + ' place' + (n > 1 ? 's' : '') + ').' : 'No cheat flag was set.');
+}
+function jsonStr(s) { return JSON.stringify(s).slice(1, -1); }
+function opRename(d, ctx, name, log) {
+  name = String(name || '').trim(); if (!name) { log('Rename skipped: no name given.'); return; }
+  const sid = d.addString(name); let n = 0;
+  for (const cm of ['Hero._firstName', 'Hero._name']) {
+    const to = d.ref(ctx.mh, cm); if (to === undefined || to < 0) continue;
+    const cidE = d.obj(to).a.entries.find(e => e.f === 0 && e.x === 3 && e.d[1] === 2 && U.i16(e.d, 2) === 2);
+    if (!cidE) continue;
+    const cid = U.i32(cidE.d, 4);
+    for (const r of d.dict(cid)) {
+      if (!r.k || r.k.d[0] !== 2 || !r.v || r.v.d[0] !== 0) continue;
+      const key = d.strings[U.i32(r.k.d, 4)];
+      if (key !== 'CHARACTER_FIRSTNAME' && key !== 'CHARACTER_NAME') continue;
+      const vo = U.i32(r.v.d, 4); if (vo < 0) continue;
+      const te = d.obj(vo).idx.get('2,1');
+      if (!te) continue;
+      patchI32(te, 4, sid); d.dirtyO.add(vo); n++;
+    }
+  }
+  d.s.meta = d.s.meta.replace(/"CharacterName":"[^"]*"/, () => '"CharacterName":"' + jsonStr(name) + '"');
+  log(n ? 'Renamed your hero to ' + name + '.' : 'Could not find where the hero name is stored.');
+}
+function opCurrencies(d, ctx, o, log) {
+  const out = [];
+  if (o.gold && o.gold.on) { const v = Math.round(clampN(+o.gold.v || 0, 0, 2147483647)); d.setInt(ctx.mh, 'Hero._gold', v); d.s.meta = d.s.meta.replace(/"MainHeroGold":"[^"]*"/, '"MainHeroGold":"' + v + '"'); out.push('gold ' + v.toLocaleString('en')); }
+  if (o.infl && o.infl.on) { const v = +o.infl.v || 0; d.setFlt(ctx.clan, 'Clan._influence', v); d.s.meta = d.s.meta.replace(/"ClanInfluence":"[^"]*"/, '"ClanInfluence":"' + v.toFixed(2) + '"'); out.push('influence ' + v.toLocaleString('en')); }
+  if (o.renown && o.renown.on) { const v = +o.renown.v || 0; d.setFlt(ctx.clan, 'Clan.Renown', v); out.push('renown ' + v.toLocaleString('en')); }
+  if (out.length) log('Set ' + out.join(', ') + '.');
+}
+function opKing(d, ctx, k, log) {
+  const kd = ctx.kingdoms.find(x => x.oid === +k);
+  if (!kd) { log('King: no kingdom selected.'); return; }
+  if (ctx.myKingdom >= 0 && ctx.myKingdom !== kd.oid && ctx.isRuler) { log('King skipped: you already rule ' + (ctx.kingdomName || 'another kingdom') + '. Pick that kingdom instead.'); return; }
+  d.setRef(ctx.clan, 'Clan._kingdom', kd.oid);
+  d.setRef(kd.oid, 'Kingdom._rulingClan', ctx.clan);
+  d.setBool(ctx.clan, 'Clan.IsUnderMercenaryService', false);
+  log('Your clan now rules ' + kd.name + '.');
+}
+
+function opFiefs(d, ctx, o, log) {
+  const mine = [];
+  let flipped = 0, gcl = 0;
+  if (o.own && o.own.on) {
+    for (const t of ctx.towns) {
+      if (d.ref(t, 'Town._ownerClan') === ctx.clan) continue;
+      const gov = d.ref(t, 'Town._governor');
+      d.setRef(t, 'Town._ownerClan', ctx.clan); flipped++;
+      if (gov >= 0) { d.setRef(t, 'Town._governor', -1); if (d.ref(gov, 'Hero._governorOf') === t) d.setRef(gov, 'Hero._governorOf', -1); gcl++; }
+      d.setBool(t, 'Town.IsOwnerUnassigned', false);
+    }
+    log('Fiefs: ' + flipped + ' transferred to you' + (gcl ? ', ' + gcl + ' rival governors removed' : '') + '.');
+  }
+  const fs = ctx.towns.filter(t => d.ref(t, 'Town._ownerClan') === ctx.clan);
+  const on = k => o[k] && o[k].on, val = k => +o[k].v;
+  let c = 0;
+  for (const t of fs) {
+    const castle = ctx.isCastle(t);
+    if (on('reserve')) d.setInt(t, 'Town.Gold', Math.round(clampN(val('reserve'), 0, 2147483647)));
+    if (on('loyalty')) { d.setFlt(t, 'Town._loyalty', clampN(val('loyalty'), 0, 100)); d.setBool(t, 'Town.InRebelliousState', false); }
+    if (on('security')) d.setFlt(t, 'Town._security', clampN(val('security'), 0, 100));
+    if (on('food')) d.setFlt(t, 'Town.FoodStocks', Math.max(0, val('food')));
+    if (on('prosp')) d.setFlt(t, 'Town._prosperity', Math.max(0, castle ? val('prosp') / 2 : val('prosp')));
+    if (on('tax')) d.setInt(t, 'Town._tradeTax', Math.round(clampN(val('tax'), 0, 2147483647)));
+    c++;
+  }
+  const names = [['reserve', 'reserve'], ['loyalty', 'loyalty'], ['security', 'security'], ['food', 'food'], ['prosp', 'prosperity'], ['tax', 'banked tax']].filter(x => on(x[0])).map(x => x[1]);
+  if (names.length) log('Fiefs: set ' + names.join(', ') + ' in ' + c + ' fiefs.');
+  if (on('loyalty')) {
+    let n = 0;
+    for (const h of ctx.heroes) {
+      if (d.en(h, 'Hero._heroState') !== 'Active') continue;
+      const occ = d.en(h, 'Hero.Occupation');
+      if (!['RuralNotable', 'Merchant', 'Artisan', 'GangLeader', 'Headman'].includes(occ)) continue;
+      const sp = d.ref(h, 'Hero._supporterOf');
+      if (sp !== undefined && sp !== ctx.clan) { d.setRef(h, 'Hero._supporterOf', ctx.clan); n++; }
+    }
+    log('Notables: ' + n + ' now support your clan.');
+  }
+  if (o.proj && o.proj.on) {
+    const bts = new Map(); for (const b of d.of('BuildingType')) bts.set(b, d.sid(b) || '');
+    let lv = 0, daily = 0;
+    const mineSet = new Set(fs);
+    for (const b of d.of('Building')) {
+      const town = d.ref(b, 'Building.Town');
+      if (town !== undefined && town >= 0 && !mineSet.has(town)) continue;
+      const bt = bts.get(d.ref(b, 'Building._buildingType')) || '';
+      if (bt.includes('daily')) { daily++; continue; }
+      if (d.int(b, 'Building._currentLevel') !== 3) { d.setInt(b, 'Building._currentLevel', 3); lv++; }
+      d.setFlt(b, 'Building.BuildingProgress', 0); d.setFlt(b, 'Building._hitpoints', 100);
+    }
+    log('Projects: ' + lv + ' buildings raised to level 3.');
+  }
+  if (on('hearth')) {
+    let n = 0;
+    for (const v of d.of('Village')) { if (d.flt(v, 'Village.Hearth') < val('hearth')) { d.setFlt(v, 'Village.Hearth', val('hearth')); n++; } if (d.en(v, 'Village._villageState') !== 'Normal') d.setEn(v, 'Village._villageState', 'Normal'); }
+    log('Villages: hearth raised in ' + n + ' villages, raids cleared.');
+  }
+  if ((o.garT && o.garT.on) || (o.garC && o.garC.on)) opGarrisons(d, ctx, o, log);
+}
+function opGarrisons(d, ctx, o, log) {
+  const gcs = new Set(d.of('GarrisonPartyComponent'));
+  const stat = { filled: 0, already: 0, empty: 0 };
+  const mineSet = new Set(ctx.towns.filter(t => d.ref(t, 'Town._ownerClan') === ctx.clan).map(t => ctx.settlementOfTown.get(t)));
+  for (const mp of d.of('MobileParty')) {
+    const pc = d.ref(mp, 'MobileParty._partyComponent'); if (!gcs.has(pc)) continue;
+    const sett = d.ref(pc, 'GarrisonPartyComponent.Settlement'); if (!mineSet.has(sett)) continue;
+    const castle = (d.sid(sett) || '').startsWith('castle');
+    const spec = castle ? o.garC : o.garT; if (!spec || !spec.on) continue;
+    const target = Math.round(+spec.v || 0);
+    const party = d.ref(mp, 'MobileParty.Party'); const ro = d.ref(party, 'PartyBase.MemberRoster'); const cid = d.ref(ro, 'TroopRoster.data');
+    const a = d.carch(cid); const el = structElems(a); const troops = [];
+    for (const k in el) {
+      const chE = el[k].fields[4], nE = el[k].fields[0]; if (!chE || !nE) continue;
+      const ch = U.i32(chE.d, 4); if (ch < 0) continue;
+      if (d.ref(ch, 'CharacterObject._heroObject') >= 0) continue;
+      troops.push({ k, n: U.i32(nE.d, 9) });
+    }
+    const cur = troops.reduce((s, t) => s + t.n, 0);
+    if (cur === 0) { stat.empty++; continue; }
+    if (cur >= target) { stat.already++; continue; }
+    const sc = troops.map(t => ({ k: t.k, n: Math.max(1, Math.floor(t.n * target / cur)) }));
+    const diff = target - sc.reduce((s, t) => s + t.n, 0);
+    const big = sc.reduce((m, t) => t.n > m.n ? t : m, sc[0]); big.n += diff;
+    for (const t of sc) setFieldInt(el[t.k], 0, t.n);
+    d.markC(cid); stat.filled++;
+  }
+  log('Garrisons: ' + stat.filled + ' filled, ' + stat.already + ' already full.');
+}
+
+function opPeace(d, ctx, scope, log) {
+  const mineF = new Set([ctx.clan]); if (ctx.myKingdom >= 0) mineF.add(ctx.myKingdom);
+  let n = 0;
+  for (const s of d.of('StanceLink')) {
+    if (d.en(s, 'StanceLink._stanceType') !== 'War') continue;
+    if (scope !== 'all') { const a = d.ref(s, 'StanceLink.Faction1'), b = d.ref(s, 'StanceLink.Faction2'); if (!mineF.has(a) && !mineF.has(b)) continue; }
+    d.setEn(s, 'StanceLink._stanceType', 'Neutral'); n++;
+  }
+  log('Peace: ' + n + ' wars ended' + (scope === 'all' ? ' (all wars in the world)' : ' (every war involving you or your kingdom)') + '.');
+}
+
+function opRelations(d, ctx, v, log) {
+  v = Math.round(clampN(+v, -100, 100));
+  const hid = new Map();
+  for (const h of ctx.heroes) { const e = d.int(h, 'Hero.Id'); if (e !== undefined) hid.set(h, e >>> 0); }
+  const P = hid.get(ctx.mh);
+  const hr = d.of('HeroRelations')[0]; if (hr === undefined) { log('Relations: not found in this save.'); return; }
+  const outerCid = d.ref(hr, 'HeroRelations._relations'); const oa = d.carch(outerCid);
+  const outer = new Map();
+  for (const r of d.dict(outerCid)) outer.set(U.i64(r.k.d, 9), { i: r.i, cid: U.i32(r.v.d, 4) });
+  const protoCid = outer.values().next().value.cid;
+  const protoSid = d.cEnt[protoCid].d.slice(0, d.cInfo[protoCid].end + 1);
+  const s64 = (u) => BigInt(u < 2 ** 31 ? u : u - 2 ** 32);
+  const cnt = { updated: 0, already: 0, added: 0, created: 0 };
+  for (const [h, u] of hid) {
+    if (h === ctx.mh) continue;
+    if (d.en(h, 'Hero._heroState') === 'Dead') continue;
+    const hi = u > P ? u : P, lo = u > P ? P : u; const okey = s64(hi), ikey = s64(lo);
+    const o = outer.get(okey);
+    if (o) {
+      const ia = d.carch(o.cid); let idx = -1;
+      for (const e of ia.entries) if (e.x === 4 && U.i64(e.d, 9) === ikey) { idx = e.i; break; }
+      if (idx >= 0) {
+        for (const e of ia.entries) if (e.x === 5 && e.i === idx) { if (U.i32(e.d, 9) !== v) { patchI32(e, 9, v); cnt.updated++; } else cnt.already++; }
+        d.markC(o.cid);
+      } else {
+        const n = ia.entries.filter(e => e.x === 5).length;
+        ia.entries.push({ f: 0, i: n, x: 5, d: U.cat(VAL_INT, U.P32(v)) }, { f: 0, i: n, x: 4, d: U.cat(KEY_L, U.P64(ikey)) });
+        d.markC(o.cid); d.setCount(o.cid, n + 1); cnt.added++;
+      }
+    } else {
+      const arch = new Archive([[-1, 0, 0, 3]], [{ f: 0, i: 0, x: 5, d: U.cat(VAL_INT, U.P32(v)) }, { f: 0, i: 0, x: 4, d: U.cat(KEY_L, U.P64(ikey)) }]);
+      const cid = d.addContainer(U.cat(protoSid, U.P32(1)), arch); arch.folders[0] = [-1, 0, cid, 3];
+      const n = oa.entries.filter(e => e.x === 5).length;
+      oa.entries.push({ f: 0, i: n, x: 5, d: U.cat(H('01 00 ff ff'), U.P32(cid)) }, { f: 0, i: n, x: 4, d: U.cat(KEY_L, U.P64(okey)) });
+      outer.set(okey, { i: n, cid }); d.markC(outerCid); d.setCount(outerCid, n + 1); cnt.created++;
+    }
+  }
+  d.markC(outerCid);
+  log('Relations: set to ' + v + ' with ' + hid.size + ' heroes (' + (cnt.updated + cnt.added + cnt.created) + ' changed).');
+}
+
+function opFamily(d, ctx, o, log) {
+  const infos = new Map(); const info = h => { let i = infos.get(h); if (!i) infos.set(h, i = heroInfo(d, ctx, h)); return i; };
+  const mine = ctx.heroes.filter(h => h !== ctx.mh && d.ref(h, 'Hero._clan') === ctx.clan).map(info);
+  const mi = info(ctx.mh);
+  const joinClan = (h) => { d.setRef(h, 'Hero._clan', ctx.clan); const i = info(h); i.clan = ctx.clan; };
+  // adopt
+  if (o.adopt && o.adopt.on) {
+    const want = Math.max(0, Math.round(+o.adopt.n || 0)); const src = o.adopt.src || {};
+    const myK = ctx.myKingdom; const kOf = new Map(); const kingdomOfClan = c => { if (!kOf.has(c)) kOf.set(c, d.ref(c, 'Clan._kingdom')); return kOf.get(c); };
+    const pool = [];
+    for (const h of ctx.heroes) {
+      if (h === ctx.mh) continue; const i = info(h);
+      if (i.clan === ctx.clan || i.spouse >= 0 || !freeAdult(i) || i.gov >= 0) continue;
+      if (i.occ === 'Wanderer' && i.clan < 0) { if (src.wanderers) pool.push({ i, rank: 0 }); }
+      else if (i.occ === 'Lord' && i.clan >= 0) {
+        if (d.ref(i.clan, 'Clan._leader') === h || d.bool(i.clan, 'Clan.IsMinorFaction') || d.bool(i.clan, 'Clan.IsRebelClan')) continue;
+        const same = myK >= 0 && kingdomOfClan(i.clan) === myK;
+        if (same && src.kingdom) pool.push({ i, rank: 1 }); else if (!same && src.others) pool.push({ i, rank: 2 });
+      }
+    }
+    pool.sort((a, b) => a.rank - b.rank || a.i.h - b.i.h);
+    let n = 0;
+    const dad = mi.father, mum = mi.mother;
+    for (const p of pool) {
+      if (n >= want) break;
+      joinClan(p.i.h);
+      if (dad >= 0 && mum >= 0) {
+        d.setRef(p.i.h, 'Hero._father', dad); d.setRef(p.i.h, 'Hero._mother', mum);
+        for (const par of [dad, mum]) { const cc = d.ref(par, 'Hero._children'); if (cc >= 0) listAppend(d, cc, p.i.h); }
+      }
+      mine.push(p.i); n++;
+    }
+    log('Family: ' + n + ' adopted as siblings' + (n < want ? ' (only ' + n + ' suitable people exist)' : '') + '.');
+  }
+  // marry
+  if (o.marry && o.marry.on) {
+    const singles = mine.filter(i => i.state === 'Active' && i.spouse < 0 && i.age >= 18 && (i.occ === 'Lord' || i.occ === 'Wanderer') && i.party < 0);
+    const men = singles.filter(i => !i.female).sort((a, b) => a.age - b.age), women = singles.filter(i => i.female).sort((a, b) => a.age - b.age);
+    let pairs = 0, ext = 0;
+    const wed = (a, b) => { d.setRef(a.h, 'Hero._spouse', b.h); d.setRef(b.h, 'Hero._spouse', a.h); a.spouse = b.h; b.spouse = a.h; };
+    for (const m of men.slice()) {
+      const w = women.find(w => w.spouse < 0 && !related(m, w) && Math.abs(w.age - m.age) <= 15);
+      if (w) { wed(m, w); pairs++; }
+    }
+    const wand = ctx.heroes.map(info).filter(i => i.occ === 'Wanderer' && i.clan < 0 && freeAdult(i) && i.spouse < 0).sort((a, b) => a.age - b.age);
+    for (const s of singles) {
+      if (s.spouse >= 0) continue;
+      const k = wand.findIndex(w => w.female !== s.female && w.spouse < 0 && Math.abs(w.age - s.age) <= 25);
+      if (k < 0) continue; const w = wand.splice(k, 1)[0];
+      joinClan(w.h); wed(s, w); mine.push(w); ext++;
+    }
+    log('Marriages: ' + pairs + ' within the clan, ' + ext + ' to wanderers who joined your clan.');
+  }
+  // governors
+  if (o.gov && o.gov.on) {
+    const elig = mine.filter(i => i.state === 'Active' && i.age >= 18 && (i.occ === 'Lord' || i.occ === 'Wanderer') && i.party < 0 && i.prison < 0 && i.gov < 0)
+      .sort((a, b) => (a.occ === 'Lord' ? 0 : 1) - (b.occ === 'Lord' ? 0 : 1) || a.h - b.h);
+    let n = 0, left = 0;
+    for (const t of ctx.towns) {
+      if (d.ref(t, 'Town._ownerClan') !== ctx.clan) continue;
+      const g = d.ref(t, 'Town._governor');
+      if (g >= 0 && d.ref(g, 'Hero._clan') === ctx.clan) continue;
+      const i = elig.shift(); if (!i) { left++; continue; }
+      d.setRef(t, 'Town._governor', i.h); d.setRef(i.h, 'Hero._governorOf', t);
+      const s = ctx.settlementOfTown.get(t); if (s !== undefined) d.setRef(i.h, 'Hero._stayingInSettlement', s);
+      i.gov = t; n++;
+    }
+    log('Governors: ' + n + ' fiefs got a family governor' + (left ? ', ' + left + ' fiefs still have none (not enough free clan members)' : '') + '.');
+  }
+}
+
+function opWorkshops(d, ctx, n, log) {
+  n = Math.max(0, Math.round(+n || 0));
+  const order = ['silversmithy', 'wool_weavery', 'smithy', 'velvet_weavery', 'linen_weavery', 'tannery', 'pottery_shop', 'wine_press', 'olive_press', 'brewery', 'artisans', 'wood_WorkshopType'];
+  const myList = d.ref(ctx.mh, 'Hero._ownedWorkshops'); if (myList === undefined || myList < 0) { log('Workshops: not supported by this save.'); return; }
+  const have = d.count(myList);
+  const all = d.of('Workshop').map(w => {
+    const sett = d.ref(w, 'Workshop._settlement'); const comp = sett >= 0 ? d.ref(sett, 'Settlement.SettlementComponent') : -1;
+    const type = d.sid(d.ref(w, 'Workshop.WorkshopType')) || ''; const pr = comp >= 0 && d.tid[comp] === C.Town.id ? d.flt(comp, 'Town._prosperity') : 0;
+    const r = order.indexOf(type);
+    return { w, owner: d.ref(w, 'Workshop._owner'), rank: r < 0 ? 99 : r, pr };
+  }).filter(x => x.owner !== ctx.mh).sort((a, b) => a.rank - b.rank || b.pr - a.pr);
+  const need = Math.max(0, n - have); let k = 0;
+  for (const x of all) {
+    if (k >= need) break;
+    if (x.owner >= 0) { const oc = d.ref(x.owner, 'Hero._ownedWorkshops'); if (oc >= 0) listRemove(d, oc, x.w); }
+    d.setRef(x.w, 'Workshop._owner', ctx.mh); listAppend(d, myList, x.w); k++;
+  }
+  log('Workshops: took over ' + k + ' (you now own ' + (have + k) + ').');
+}
+
+function opArmy(d, ctx, o, log) {
+  if (ctx.mroster < 0) { log('Army: could not find your party.'); return; }
+  const cid = d.ref(ctx.mroster, 'TroopRoster.data'); const a = d.carch(cid); let total = d.count(cid);
+  const old = structElems(a);
+  const isHero = (el) => { const ch = el.fields[4] ? U.i32(el.fields[4].d, 4) : -1; return ch >= 0 && d.ref(ch, 'CharacterObject._heroObject') >= 0; };
+  const heroEls = [], troopEls = [];
+  for (const k of Object.keys(old).map(Number).sort((x, y) => x - y)) (isHero(old[k]) ? heroEls : troopEls).push(old[k]);
+  const mainEl = heroEls.find(el => d.ref(U.i32(el.fields[4].d, 4), 'CharacterObject._heroObject') === ctx.mh);
+  const plan = [];
+  if (mainEl) plan.push(cloneEl(mainEl));
+  if (o.keep) for (const el of heroEls) if (el !== mainEl) plan.push(cloneEl(el));
+  const tmpl = troopEls[0] || mainEl || heroEls[0];
+  if (!tmpl) { log('Army: no roster entries to copy from.'); return; }
+  let added = 0, horse = 0; const missing = [];
+  for (const r of o.rows || []) {
+    const cnt = Math.round(+r.count || 0); if (!r.id || cnt <= 0) continue;
+    const ch = ctx.charBySid.get(String(r.id).trim()); if (ch === undefined) { missing.push(r.id); continue; }
+    const el = cloneEl(tmpl); patchI32(el.fields[4], 4, ch);
+    setFieldInt(el, 0, cnt); setFieldInt(el, 1, 0); setFieldInt(el, 2, 0);
+    plan.push(el); added += cnt;
+    if (/horse|knight|cavalry|mounted|lancer|cataphract|equite|outrider|hussar|ghulam|keshig|rider|marauder|cheval|dismounted_no/.test(String(r.id))) horse += cnt;
+  }
+  const k = plan.length; let cap = total; while (cap < k) cap *= 2;
+  const folders = [[-1, 0, cid, 3]]; for (let i = 0; i < k; i++) folders.push([0, i + 1, i, 2]);
+  const entries = [];
+  for (let i = 0; i < cap; i++) entries.push({ f: 0, i, x: 5, d: U.cat(H('04 00 ff ff'), U.P32(i)) });
+  plan.forEach((el, i) => { for (const e of el.entries) entries.push({ f: i + 1, i: e.i, x: e.x, d: e.d }); });
+  a.folders = folders; a.entries = entries; d.markC(cid);
+  if (cap !== total) d.setCount(cid, cap);
+  d.setInt(ctx.mroster, 'TroopRoster._count', k);
+  if (horse >= 0) d.setInt(ctx.pbase, 'PartyBase._numberOfMenWithHorse', horse + (mainEl ? 1 : 0));
+  log('Army: ' + added + ' troops in ' + (o.rows || []).filter(r => ctx.charBySid.has(String(r.id).trim()) && +r.count > 0).length + ' groups' + (missing.length ? '. Not found in this save: ' + missing.join(', ') : '') + '.');
+}
+
+function opMorale(d, ctx, log) {
+  let did = [];
+  if (ctx.party >= 0) {
+    const army = d.ref(ctx.party, 'MobileParty._army');
+    if (army >= 0) { d.setFlt(army, 'Army.Morale', 100); d.setFlt(army, 'Army.Cohesion', 100); did.push('army morale and cohesion set to 100'); }
+    if (d.setFlt(ctx.party, 'MobileParty._moraleDueToEvents', 100)) did.push('party morale boosted to its maximum');
+  }
+  log('Morale: ' + (did.join(', ') || 'nothing to change') + '.');
+}
+
+function opWorn(d, ctx, log) {
+  let n = 0, miss = 0;
+  for (const cm of ['Hero._battleEquipment', 'Hero._civilianEquipment']) {
+    const eq = d.ref(ctx.mh, cm); if (eq === undefined || eq < 0) continue;
+    const ce = d.obj(eq).idx.get('2,2'); if (!ce) continue;
+    const cid = U.i32(ce.d, 4); const a = d.carch(cid);
+    for (const f of a.folders) {
+      if (f[3] !== 2 || f[0] !== 0) continue;
+      const itE = a.entries.find(e => e.f === f[1] && e.i === 0 && e.x === 3), mdE = a.entries.find(e => e.f === f[1] && e.i === 1 && e.x === 3);
+      if (!itE || !mdE) continue;
+      const it = U.i32(itE.d, 4); if (it < 0) continue;
+      const r = classify(d.sid(it) || ''); if (!r) continue;
+      const mod = ctx.mods.get(MODFALL[r[1]] && !ctx.mods.has(r[1]) ? MODFALL[r[1]] : r[1]); if (mod === undefined) { miss++; continue; }
+      patchI32(mdE, 4, mod); n++;
+    }
+    d.markC(cid);
+  }
+  log('Worn gear: ' + n + ' pieces made legendary' + (miss ? ' (' + miss + ' skipped: modifier missing in this save)' : '') + '.');
+}
+
+function opInventory(d, ctx, log) {
+  if (ctx.iroster < 0) { log('Inventory: could not find your party inventory.'); return; }
+  const cid = d.ref(ctx.iroster, 'ItemRoster._data'); const a = d.carch(cid);
+  const cap = d.count(cid); const count = d.int(ctx.iroster, 'ItemRoster._count');
+  const byFolder = new Map(); for (const e of a.entries) { let l = byFolder.get(e.f); if (!l) byFolder.set(e.f, l = []); l.push(e); }
+  const child = new Map(); for (const f of a.folders) { if (f[0] > 0 || (f[0] === 0 && f[3] === 2 && false)) { } if (f[0] >= 0 && f[3] === 2) { let l = child.get(f[0]); if (!l) child.set(f[0], l = []); l.push(f); } }
+  const ex = new Map();
+  for (const f of a.folders) {
+    if (f[3] !== 2 || f[0] !== 0) continue; const g = f[1]; const sub = child.get(g); if (!sub) continue;
+    let item = null, mod = null;
+    for (const e of byFolder.get(sub[0][1]) || []) { if (e.i === 0 && e.x === 3) item = U.i32(e.d, 4); if (e.i === 1 && e.x === 3) mod = U.i32(e.d, 4); }
+    const amt = (byFolder.get(g) || []).find(e => e.i === 0 && e.x === 2); if (amt) ex.set(item + ',' + mod, amt);
+  }
+  const want = [];
+  for (const [n, oid] of [...ctx.items].sort((p, q) => p[0] < q[0] ? -1 : 1)) {
+    const r = classify(n); if (!r) continue;
+    const mn = !ctx.mods.has(r[1]) && MODFALL[r[1]] ? MODFALL[r[1]] : r[1];
+    const mod = ctx.mods.get(mn); if (mod === undefined) continue;
+    want.push([oid, mod]);
+  }
+  let nextg = a.folders.reduce((m, f) => Math.max(m, f[1]), 0) + 1; let idx = count, added = 0;
+  const nf = [], ne = [];
+  for (const [item, mod] of want) {
+    const key = item + ',' + mod;
+    if (ex.has(key)) { const amt = ex.get(key); if (U.i32(amt.d, 9) < 1) patchI32(amt, 9, 1); continue; }
+    const g = nextg, ng = nextg + 1; nextg += 2;
+    nf.push([0, g, idx, 2], [g, ng, 0, 2]);
+    ne.push({ f: g, i: -1, x: 8, d: H('00fc2a000001000100') }, { f: g, i: 0, x: 2, d: U.cat(H('06010b0000317500 00'), U.P32(1)) }, { f: g, i: 0, x: 3, d: U.cat(H('04011500'), U.P32(0)) },
+      { f: ng, i: -1, x: 8, d: H('00032b000003000000') }, { f: ng, i: 0, x: 3, d: U.cat(H('00010100'), U.P32(item)) }, { f: ng, i: 1, x: 3, d: U.cat(H('00010200'), U.P32(mod)) }, { f: ng, i: 2, x: 3, d: H('06010300004475000000') });
+    idx++; added++;
+  }
+  let newcap = cap; while (newcap < idx) newcap *= 2;
+  const values = a.entries.filter(e => e.x === 5 && e.f === 0), non = a.entries.filter(e => !(e.x === 5 && e.f === 0));
+  for (let i = cap; i < newcap; i++) values.push({ f: 0, i, x: 5, d: U.cat(H('04 00 ff ff'), U.P32(i)) });
+  a.folders = a.folders.concat(nf); a.entries = values.concat(non, ne); d.markC(cid);
+  if (newcap !== cap) d.setCount(cid, newcap);
+  d.setInt(ctx.iroster, 'ItemRoster._count', idx);
+  log('Inventory: ' + added + ' legendary weapons and armour pieces added.');
+}
+
+function opSkills(d, ctx, o, log) {
+  const lvl = Math.round(clampN(+o.lvl, 0, 330)), foc = Math.round(clampN(+o.focus, 0, 5));
+  const setDict = (obj, value, byName) => {
+    const e = d.obj(obj).idx.get('2,10'); if (!e) return 0;
+    const cid = U.i32(e.d, 4); const a = d.carch(cid); const rows = d.dict(cid); const have = new Set();
+    for (const r of rows) { have.add(U.i32(r.k.d, 4)); patchI32(r.v, 9, value); }
+    let n = rows.length; const total = rows.length;
+    for (const sk of ctx.skills) {
+      if (have.has(sk)) continue;
+      a.entries.push({ f: 0, i: n, x: 5, d: U.cat(VAL_INT, U.P32(value)) }, { f: 0, i: n, x: 4, d: refEntry(sk) }); n++;
+    }
+    if (n !== total) d.setCount(cid, n);
+    d.markC(cid); return n;
+  };
+  const hs = d.ref(ctx.mh, 'Hero._heroSkills'); let a = 0, b = 0;
+  if (hs >= 0) a = setDict(hs, lvl);
+  const dev = d.ref(ctx.mh, 'Hero._heroDeveloper');
+  if (dev >= 0) { const nf = d.ref(dev, 'HeroDeveloper._newFocuses'); if (nf >= 0) b = setDict(nf, foc); }
+  log('Skills: ' + a + ' skills set to ' + lvl + ', ' + b + ' set to ' + foc + ' focus points.');
+}
+
+// ---------- run ----------
+function run(d, ctx, o, log) {
+  const on = k => o[k] && o[k].on;
+  if (on('achv')) opAchievements(d, ctx, log);
+  if (on('rename')) opRename(d, ctx, o.rename.name, log);
+  opCurrencies(d, ctx, o, log);
+  if (on('king')) opKing(d, ctx, o.king.k, log);
+  if (['own', 'proj', 'reserve', 'loyalty', 'security', 'food', 'prosp', 'tax', 'hearth', 'garT', 'garC'].some(on)) opFiefs(d, ctx, o, log);
+  if (on('rel')) opRelations(d, ctx, o.rel.v, log);
+  if (on('peace')) opPeace(d, ctx, o.peace.scope, log);
+  if (on('adopt') || on('marry') || on('gov')) opFamily(d, ctx, o, log);
+  if (on('shops')) opWorkshops(d, ctx, o.shops.n, log);
+  if (on('army')) opArmy(d, ctx, o.army, log);
+  if (on('morale')) opMorale(d, ctx, log);
+  if (on('legWorn')) opWorn(d, ctx, log);
+  if (on('legInv')) opInventory(d, ctx, log);
+  if (on('skills')) opSkills(d, ctx, o.skills, log);
+}
+
+return { analyze, run, classify };
+});
+if (typeof module !== 'undefined') module.exports = BLEdit;
+</script>
+<script>(function () {
+'use strict';
+const BL = BLCore(COMPACT), ED = BLEdit(BL, COMPACT);
+const $ = (s, r) => (r || document).querySelector(s);
+const el = (t, a, ...kids) => { const e = document.createElement(t); for (const k in a || {}) { if (k === 'class') e.className = a[k]; else if (k === 'text') e.textContent = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else e.setAttribute(k, a[k]); } for (const c of kids) if (c != null) e.append(c); return e; };
+const fmt = (n) => (n == null || isNaN(n)) ? '-' : Math.round(n).toLocaleString('en');
+
+let fileBuf = null, fileName = 'save.sav', ctx = null, outBytes = null, outName = '';
+const state = {};   // feature key -> {box, inputs}
+const FEATURES = [];
+
+// ---------- spec ----------
+const num = (k, label, def, min, max, unit) => ({ k, label, type: 'number', def, min, max, unit });
+const GROUPS = [
+  { id: 'char', title: 'Character and currencies', sub: 'Your hero, clan and kingdom.', items: [
+    { key: 'achv', title: 'Clear \u201cachievements disabled\u201d', desc: 'Removes the cheat flag from the save header and from the save data.', usual: true },
+    { key: 'rename', title: 'Rename my hero', desc: 'Changes the name everywhere your hero\u2019s name is stored.', fields: [{ k: 'name', type: 'text', label: 'to', def: '', ph: 'New name' }] },
+    { key: 'gold', title: 'Gold', fields: [num('v', '', 10000000, 0, 2147483647, 'denars')] },
+    { key: 'infl', title: 'Influence', fields: [num('v', '', 10000, 0, 1e9)] },
+    { key: 'renown', title: 'Renown', fields: [num('v', '', 10000, 0, 1e9)] },
+    { key: 'king', title: 'Make me the king', desc: 'Makes your clan the ruling clan. If you are not in that kingdom yet, your clan joins it.', fields: [{ k: 'k', type: 'kingdom', label: 'Kingdom' }] },
+  ] },
+  { id: 'fiefs', title: 'Towns, castles and villages', sub: 'Applies to every fief once you own them all.', items: [
+    { key: 'own', title: 'Own every town and castle', desc: 'Transfers each fief to you, as if bartered. Rival governors are removed.', usual: true },
+    { key: 'proj', title: 'Max out all projects', desc: 'Every building to level 3 and build progress cleared. Daily projects only have one level.', usual: true },
+    { key: 'reserve', title: 'Fief reserve', fields: [num('v', '', 1000000, 0, 2147483647, 'denars in each town and castle')], usual: true },
+    { key: 'loyalty', title: 'Loyalty', desc: 'Also makes every notable support your clan. The game pulls loyalty back toward 50 over time, so keep food, security and garrisons high.', fields: [num('v', '', 100, 0, 100)], usual: true },
+    { key: 'security', title: 'Security', fields: [num('v', '', 100, 0, 100)], usual: true },
+    { key: 'food', title: 'Food stock', desc: 'The game caps it at each fief\u2019s limit.', fields: [num('v', '', 5000, 0, 100000)], usual: true },
+    { key: 'prosp', title: 'Prosperity', desc: 'Higher prosperity raises tax income. Castles get half.', fields: [num('v', '', 40000, 0, 200000, 'in towns')], usual: true },
+    { key: 'tax', title: 'Banked tax', desc: 'Waiting to be paid out over the next days.', fields: [num('v', '', 20000, 0, 2147483647, 'per fief')], usual: true },
+    { key: 'hearth', title: 'Village hearth', desc: 'Also clears raided and looted village states.', fields: [num('v', '', 2000, 0, 100000, 'in every village')], usual: true },
+    { key: 'garT', title: 'Fill garrisons: towns', desc: 'Scales up the troops already in each garrison until it reaches this size.', fields: [num('v', '', 500, 0, 3000, 'troops per town')], usual: true },
+    { key: 'garC', title: 'Fill garrisons: castles', fields: [num('v', '', 300, 0, 3000, 'troops per castle')], usual: true },
+  ] },
+  { id: 'people', title: 'People and diplomacy', sub: 'Relations, wars and family.', items: [
+    { key: 'rel', title: 'Relations with everyone', desc: 'Includes rebel clans. Dead heroes are skipped.', fields: [num('v', '', 100, -100, 100)], usual: true },
+    { key: 'peace', title: 'Make peace', fields: [{ k: 'scope', type: 'select', label: 'with', opts: [['mine', 'everyone at war with me or my kingdom'], ['all', 'every war in the world']] }], usual: true },
+    { key: 'adopt', title: 'Adopt family', desc: 'Moves unmarried adults into your clan as your brothers and sisters. People who lead parties or clans are left alone.', fields: [num('n', 'up to', 10, 0, 200, 'people'), { k: 'src', type: 'checks', opts: [['wanderers', 'Wanderers', true], ['kingdom', 'Lords of my kingdom', false], ['others', 'Lords of other clans', false]] }] },
+    { key: 'marry', title: 'Marry off single clan members', desc: 'Pairs single men and women by age. Spare singles marry unattached wanderers, who join your clan.' },
+    { key: 'gov', title: 'Governors for every fief', desc: 'Family members with no party take fiefs that have no governor. Each person governs one fief.', usual: true },
+    { key: 'shops', title: 'Best workshops', desc: 'Silversmithies and wool weaveries first, ranked by town prosperity. Workshops you already own are kept.', fields: [num('n', 'own', 12, 0, 228, 'in total')] },
+  ] },
+  { id: 'army', title: 'Army, gear and skills', sub: 'Your main party.', items: [
+    { key: 'army', title: 'Set my army', special: 'army' },
+    { key: 'morale', title: 'Army morale and cohesion', desc: 'Sets both to 100 if you lead an army and gives your party the largest possible morale boost. The boost fades over a few days.', usual: true },
+    { key: 'legWorn', title: 'Legendary equipment worn', desc: 'Gives the weapons, shields and armour you wear (battle and civilian) legendary quality.', usual: true, needs: 'legendary' },
+    { key: 'legInv', title: 'Legendary gear in the inventory', desc: 'Adds one legendary stack of every weapon, shield, bow, ammunition type and armour piece found in the save. Reinforced and majestic variants are not in the save data, so legendary is the best available.', needs: 'legendary' },
+    { key: 'skills', title: 'Max skills', fields: [num('lvl', 'level', 330, 0, 330), num('focus', 'focus points', 5, 0, 5)], usual: true },
+  ] },
+];
+
+// ---------- build form ----------
+function buildForm() {
+  const root = $('#groups'); root.textContent = '';
+  for (const g of GROUPS) {
+    const sec = el('section', { class: 'group', id: 'g-' + g.id }, el('h2', { text: g.title }), el('p', { class: 'sub', text: g.sub }));
+    const list = el('div', { class: 'opts' });
+    for (const it of g.items) {
+      const id = 'opt-' + it.key;
+      const box = el('input', { type: 'checkbox', id }); box.dataset.usual = it.usual ? '1' : '';
+      const head = el('div', { class: 'opt-head' }, box, el('label', { for: id, class: 'opt-title', text: it.title }));
+      const row = el('div', { class: 'opt' }, head);
+      const st = { box, inputs: {}, item: it };
+      if (it.desc) row.append(el('p', { class: 'desc', text: it.desc }));
+      if (it.fields) {
+        const fr = el('div', { class: 'fields' });
+        for (const f of it.fields) {
+          const fid = id + '-' + f.k;
+          if (f.type === 'checks') {
+            const w = el('div', { class: 'checks' }); st.inputs[f.k] = {};
+            for (const [v, label, dflt] of f.opts) { const c = el('input', { type: 'checkbox', id: fid + '-' + v }); c.checked = dflt; st.inputs[f.k][v] = c; w.append(el('label', { class: 'chk', for: fid + '-' + v }, c, label)); }
+            fr.append(w); continue;
+          }
+          let inp;
+          if (f.type === 'number') { inp = el('input', { type: 'number', id: fid, value: f.def, min: f.min, max: f.max, step: 'any', inputmode: 'decimal' }); }
+          else if (f.type === 'text') { inp = el('input', { type: 'text', id: fid, placeholder: f.ph || '', maxlength: 40 }); }
+          else if (f.type === 'select') { inp = el('select', { id: fid }); for (const [v, t] of f.opts) inp.append(el('option', { value: v, text: t })); }
+          else if (f.type === 'kingdom') { inp = el('select', { id: fid }); }
+          st.inputs[f.k] = inp;
+          const wrap = el('div', { class: 'field' });
+          if (f.label) wrap.append(el('label', { for: fid, class: 'flabel', text: f.label }));
+          wrap.append(inp);
+          if (f.unit) wrap.append(el('span', { class: 'unit', text: f.unit }));
+          fr.append(wrap);
+          if (f.type === 'number' || f.type === 'text' || f.type === 'select' || f.type === 'kingdom') inp.addEventListener('input', () => { box.checked = true; });
+        }
+        row.append(fr);
+      }
+      if (it.special === 'army') { buildArmy(row, st, id); }
+      st.row = row; state[it.key] = st; list.append(row);
+    }
+    sec.append(list); root.append(sec);
+  }
+}
+function buildArmy(row, st, id) {
+  st.rows = [];
+  const keep = el('input', { type: 'checkbox', id: id + '-keep' }); keep.checked = true;
+  const rowsBox = el('div', { class: 'troops' });
+  const addRow = (tid, cnt) => {
+    const rid = id + '-r' + st.rows.length + '-' + Math.random().toString(36).slice(2, 6);
+    const t = el('input', { type: 'text', id: rid + 't', list: 'troopids', value: tid || '', placeholder: 'troop id', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Troop id' });
+    const c = el('input', { type: 'number', id: rid + 'c', value: cnt == null ? 100 : cnt, min: 0, max: 100000, 'aria-label': 'Count' });
+    const rec = { t, c };
+    const rm = el('button', { type: 'button', class: 'btn small ghost', text: 'Remove', onclick: () => { st.rows.splice(st.rows.indexOf(rec), 1); line.remove(); } });
+    const line = el('div', { class: 'troop' }, t, c, rm);
+    t.addEventListener('input', () => { st.box.checked = true; }); c.addEventListener('input', () => { st.box.checked = true; });
+    st.rows.push(rec); rowsBox.append(line);
+  };
+  st.addRow = addRow;
+  addRow('vlandian_banner_knight', 250); addRow('nord_huscarl', 200); addRow('battanian_fian_champion', 250);
+  const add = el('button', { type: 'button', class: 'btn small', text: 'Add troop type', onclick: () => { addRow('', 100); st.box.checked = true; } });
+  row.append(el('p', { class: 'desc', text: 'Replaces the troops in your party with the groups below. Troop names are the game\u2019s internal ids. Start typing to see matches from your save.' }), rowsBox,
+    el('div', { class: 'army-foot' }, add, el('label', { class: 'chk', for: id + '-keep' }, keep, 'keep my family and companions in the party')));
+  st.keep = keep;
+}
+
+// ---------- collect options ----------
+function collect() {
+  const o = {};
+  for (const key in state) {
+    const st = state[key]; if (!st.box.checked || st.row.classList.contains('off')) continue;
+    const v = { on: true };
+    for (const k in st.inputs) {
+      const i = st.inputs[k];
+      if (i instanceof HTMLElement) v[k] = i.type === 'number' ? +i.value : i.value;
+      else { v[k] = {}; for (const kk in i) v[k][kk] = i[kk].checked; }
+    }
+    o[key] = v;
+  }
+  const a = state.army; if (o.army) { o.army = { on: true, keep: a.keep.checked, rows: a.rows.map(r => ({ id: r.t.value.trim(), count: +r.c.value })) }; }
+  return o;
+}
+
+// ---------- stats ----------
+function showStats() {
+  const s = ctx.stats; const box = $('#stats');
+  const items = [['Hero', s.name || '-'], ['Level', s.level], ['Gold', fmt(s.gold)], ['Influence', fmt(s.influence)], ['Fiefs owned', s.fiefsOwned + ' of ' + s.fiefsTotal], ['Wars', s.wars], ['Workshops', s.workshops], ['Army size', fmt(s.army)], ['Game version', s.version || '-']];
+  box.textContent = '';
+  for (const [l, v] of items) box.append(el('div', { class: 'stat' }, el('b', { text: String(v) }), el('span', { text: l })));
+  const cheat = s.cheatMeta || s.cheatData;
+  box.append(el('div', { class: 'stat ' + (cheat ? 'warn' : 'ok') }, el('b', { text: cheat ? 'set' : 'clear' }), el('span', { text: 'Cheat flag' })));
+  box.hidden = false;
+  // kingdoms
+  const ks = state.king.inputs.k; ks.textContent = '';
+  for (const k of ctx.kingdoms) { const op = el('option', { value: k.oid, text: k.name + (k.eliminated ? ' (destroyed)' : '') }); if (k.eliminated) op.disabled = true; ks.append(op); }
+  const pick = ctx.myKingdom >= 0 ? ctx.myKingdom : (ctx.kingdoms.find(k => !k.eliminated) || {}).oid; if (pick != null) ks.value = pick;
+  state.rename.inputs.name.value = s.name || '';
+  const dl = $('#troopids'); dl.textContent = ''; for (const t of ctx.troopIds) dl.append(el('option', { value: t }));
+  for (const key in state) { const n = state[key].item.needs; const off = n === 'legendary' && !ctx.hasLegendary; state[key].row.classList.toggle('off', off); state[key].box.disabled = off; if (off && !state[key].note) { state[key].note = el('p', { class: 'desc warn-t', text: 'This save has no legendary item qualities in its data, so this cannot be applied.' }); state[key].row.append(state[key].note); } }
+  
+}
+
+// ---------- file loading ----------
+async function loadFile(f) {
+  const log = $('#result'); $('#apply').disabled = true; $('#file-status').textContent = 'Reading ' + f.name + '…';
+  try {
+    fileBuf = await f.arrayBuffer(); fileName = f.name;
+    const s = await BL.Save.parse(fileBuf.slice(0)); const d = new BL.Doc(s); ctx = ED.analyze(d);
+    $('#file-status').textContent = f.name + ' loaded. Click to choose a different save.';
+    $('#drop').classList.add('loaded');
+    showStats(); $('#editor').hidden = false; $('#apply').disabled = false;
+    log.textContent = 'Nothing applied yet.'; setHint('Ready. Tick what you want, then apply.'); clearOut();
+  } catch (e) {
+    console.error(e); ctx = null; $('#editor').hidden = true; $('#stats').hidden = true; $('#drop').classList.remove('loaded');
+    $('#file-status').textContent = 'Could not open that file. ' + (e.message || '');
+  }
+}
+const setHint = (t) => { $('#hint').textContent = t; };
+function clearOut() { outBytes = null; $('#savebar').hidden = true; }
+
+// ---------- apply ----------
+async function apply() {
+  if (!fileBuf || !ctx) return;
+  const o = collect(); const lines = [];
+  if (!Object.keys(o).length) { $('#result').textContent = 'Nothing ticked.'; setHint('Tick at least one change first.'); return; }
+  const btn = $('#apply'); btn.disabled = true; clearOut(); setHint('Working…'); $('#result').textContent = 'Working…';
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const s = await BL.Save.parse(fileBuf.slice(0)); const d = new BL.Doc(s); const c = ED.analyze(d);
+    ED.run(d, c, o, (m) => lines.push(m));
+    setHint('Compressing…'); await new Promise(r => setTimeout(r, 30));
+    outBytes = await d.toBytes();
+    outName = fileName.replace(/\.sav$/i, '') + ' edited.sav';
+    $('#result').textContent = lines.join('\n') + '\n\nDone. ' + (outBytes.length / 1048576).toFixed(1) + ' MB ready as \u201c' + outName + '\u201d.';
+    setHint('Edited copy is ready.'); $('#savebar').hidden = false; $('#save-name').textContent = outName;
+    await saveOut();
+  } catch (e) {
+    console.error(e); $('#result').textContent = lines.join('\n') + '\n\nStopped: ' + (e.message || e) + '\nNo file was produced. Your original is untouched.'; setHint('Something went wrong.');
+  } finally { btn.disabled = false; }
+}
+
+// ---------- delivering the file ----------
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(name, data) {
+  const nb = new TextEncoder().encode(name), crc = crc32(data), n = data.length;
+  const lh = new Uint8Array(30 + nb.length), dv = new DataView(lh.buffer);
+  dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true); dv.setUint32(14, crc, true); dv.setUint32(18, n, true); dv.setUint32(22, n, true); dv.setUint16(26, nb.length, true); lh.set(nb, 30);
+  const cd = new Uint8Array(46 + nb.length), cv = new DataView(cd.buffer);
+  cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint32(16, crc, true); cv.setUint32(20, n, true); cv.setUint32(24, n, true); cv.setUint16(28, nb.length, true); cd.set(nb, 46);
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true); ev.setUint32(12, cd.length, true); ev.setUint32(16, lh.length + n, true);
+  return BL.util.cat(lh, data, cd, end);
+}
+async function saveOut() {
+  if (!outBytes) return;
+  const msg = $('#save-msg'); msg.textContent = '';
+  let dls = null;
+  try { if (typeof claude !== 'undefined' && claude && claude.use) dls = await claude.use('downloads'); } catch (e) { dls = null; }
+  if (dls) {
+    try {
+      const zname = outName.replace(/\.sav$/i, '') + '.zip';
+      await dls.save({ filename: zname, data: new Blob([zipStore(outName, outBytes)], { type: 'application/zip' }) });
+      msg.textContent = 'Saved as a zip. Unzip it and put the .sav file in your Bannerlord save folder.'; return;
+    } catch (e) { msg.textContent = (e && e.code === 'declined') ? 'Save was cancelled. Press the button to try again.' : 'The page could not save the file here. ' + ((e && e.message) || ''); if (!(e && e.code === 'declined')) tryAnchor(msg); return; }
+  }
+  tryAnchor(msg);
+}
+function tryAnchor(msg) {
+  try {
+    const url = URL.createObjectURL(new Blob([outBytes], { type: 'application/octet-stream' }));
+    const a = el('a', { href: url, download: outName }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    msg.textContent = 'Downloaded ' + outName + '. Put it in your Bannerlord save folder.';
+  } catch (e) { msg.textContent = 'The browser blocked the download.'; }
+}
+
+// ---------- wiring ----------
+function tickAll(on, usualOnly) { for (const k in state) { const st = state[k]; if (st.box.disabled) continue; if (usualOnly) st.box.checked = !!st.box.dataset.usual; else st.box.checked = on; } }
+buildForm();
+$('#file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadFile(f); });
+const drop = $('#drop');
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+$('#t-all').addEventListener('click', () => tickAll(true));
+$('#t-none').addEventListener('click', () => tickAll(false));
+$('#t-usual').addEventListener('click', () => tickAll(false, true));
+$('#apply').addEventListener('click', apply);
+$('#save-again').addEventListener('click', saveOut);
+})();
+</script>
+
+</body></html>
