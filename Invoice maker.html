@@ -479,6 +479,11 @@ const JT_PRESET = {
     const d = new Date();
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
+  function invoiceStamp(){ // invoice number: YYMMDDHHMMSS, local time
+    const d = new Date(), p = n => String(n).padStart(2,'0');
+    return p(d.getFullYear() % 100) + p(d.getMonth()+1) + p(d.getDate())
+         + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
   function formatDate(iso){
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');
     return m ? `${m[3]}-${m[2]}-${m[1]}` : (iso||'');
@@ -669,6 +674,7 @@ const JT_PRESET = {
   function apply(d, {todayDates=false}={}){
     d = d || {};
     TEXT_FIELDS.forEach(k => { if(k!=='status' && k!=='invDate' && k!=='dueDate') f[k].value = d[k] ?? ''; });
+    if(todayDates) f.invNo.value = invoiceStamp(); // new invoice
     f.status.value = ['PAID','DUE','OVERDUE'].includes(d.status) ? d.status : 'PAID';
     f.invDate.value = todayDates ? todayISO() : (d.invDate || todayISO());
     f.dueDate.value = todayDates ? todayISO() : (d.dueDate || todayISO());
