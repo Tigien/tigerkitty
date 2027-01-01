@@ -36,7 +36,7 @@
     color: #fff; font: inherit; cursor: pointer;
     touch-action: none; -webkit-touch-callout: none;
   }
-  button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  button, button:focus, button:focus-visible { outline: none; -webkit-tap-highlight-color: transparent; }
   button svg { width: 44px; height: 44px; fill: currentColor; }
 
   #panel {
@@ -54,6 +54,17 @@
     display: inline-block; font-weight: 700; min-width: 2.2em; text-align: center;
     padding: 3px 8px; border: 2px solid #c8c8c8; border-radius: 6px; font: inherit;
   }
+  .check { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #fullscreenBox {
+    -webkit-appearance: none; appearance: none; flex: none;
+    width: 34px; height: 34px; background: #fff; border: 3px solid #000;
+    display: grid; place-content: center; cursor: pointer; outline: none;
+  }
+  #fullscreenBox:checked::after {
+    content: ""; width: 11px; height: 21px; margin-top: -5px;
+    border: solid #228b22; border-width: 0 6px 6px 0; transform: rotate(45deg);
+  }
+  #fullscreenBox:disabled { opacity: .5; cursor: default; }
   .fades { transition: none; }
 
   /* Smaller screens and phones */
@@ -81,12 +92,12 @@
 <div id="name2" class="label"></div>
 
 <div id="controls" class="fades">
-  <button id="speedUp" type="button">Speed Up</button>
-  <button id="slowDown" type="button">Slow Down</button>
-  <button id="hideColour" type="button">Hide Colour</button>
   <button id="cog" type="button" aria-label="Show keyboard shortcuts" aria-expanded="false" title="Shortcuts">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
   </button>
+  <button id="speedUp" type="button">Speed Up</button>
+  <button id="slowDown" type="button">Slow Down</button>
+  <button id="hideColour" type="button">Hide Colour</button>
 </div>
 
 <div id="panel" class="fades" role="dialog" aria-labelledby="panelTitle" hidden>
@@ -95,7 +106,11 @@
     <dt><kbd>&uarr;</kbd></dt><dd>Speed up (hold to repeat)</dd>
     <dt><kbd>&darr;</kbd></dt><dd>Slow down (hold to repeat)</dd>
     <dt><kbd>H</kbd></dt><dd>Hide / show colour names</dd>
-    <dt><kbd>F</kbd></dt><dd>Fullscreen on / off</dd>
+    <dt><kbd>F</kbd></dt>
+    <dd>
+      <label class="check">Fullscreen on / off <input id="fullscreenBox" type="checkbox"></label>
+      <div id="noFullscreen" hidden>Not supported by this browser</div>
+    </dd>
     <dt><kbd>Esc</kbd></dt><dd>Close this panel / leave fullscreen</dd>
   </dl>
 </div>
@@ -201,9 +216,30 @@ function wake() {
   lastInput = performance.now();
 }
 
+// The webkit names cover older iPads and Safari
+const root = document.documentElement;
+const enterFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+const exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+const fullscreenBox = $("fullscreenBox");
+
+// Keeps the tick matching the screen, however fullscreen was changed
+function syncFullscreenBox() {
+  fullscreenBox.checked = isFullscreen();
+}
+
 function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!enterFullscreen) return syncFullscreenBox();
+  const result = isFullscreen() ? exitFullscreen.call(document) : enterFullscreen.call(root);
+  result?.catch(syncFullscreenBox);
+}
+
+fullscreenBox.addEventListener("change", toggleFullscreen);
+document.addEventListener("fullscreenchange", syncFullscreenBox);
+document.addEventListener("webkitfullscreenchange", syncFullscreenBox);
+if (!enterFullscreen) {
+  fullscreenBox.disabled = true;
+  $("noFullscreen").hidden = false;
 }
 
 addEventListener("pointermove", wake);
