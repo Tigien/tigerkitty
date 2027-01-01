@@ -169,6 +169,9 @@ function reorder(current) {
   return next;
 }
 
+// Random from the very first colour
+order = reorder(order[Math.floor(Math.random() * order.length)]);
+
 const blend = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const invert = c => c.map(v => 255 - v);
