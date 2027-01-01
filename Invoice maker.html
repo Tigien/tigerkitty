@@ -60,7 +60,7 @@
   .logo-thumb img{max-width:100%;max-height:100%}
   .logo-thumb span{font-size:11px;color:var(--muted)}
 
-  /* email suggestions */
+  /* dropdown suggestions */
   .suggest-wrap{position:relative}
   .suggest{position:absolute;left:0;right:0;top:100%;z-index:10;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,30,60,.15);max-height:230px;overflow:auto}
   .suggest li{padding:7px 9px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
@@ -270,9 +270,12 @@
       </div>
 
       <div class="sub">Vehicle</div>
-      <div class="grid g3">
+      <div class="grid g4">
         <div class="field"><label for="vehReg">Registration</label><input id="vehReg" /></div>
-        <div class="field"><label for="vehName">Vehicle</label><input id="vehName" /></div>
+        <div class="field suggest-wrap"><label for="vehMake">Make</label><input id="vehMake" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="makeSuggest" />
+          <ul class="suggest" id="makeSuggest" role="listbox" hidden></ul>
+        </div>
+        <div class="field"><label for="vehModel">Model</label><input id="vehModel" /></div>
         <div class="field"><label for="vehKm">Kilometres</label><input id="vehKm" /></div>
       </div>
 
@@ -367,7 +370,7 @@
                   <th>Description</th>
                   <th class="r" style="width:6%">Qty</th>
                   <th class="r" style="width:12%">Unit cost</th>
-                  <th class="r" style="width:10%">Discount</th>
+                  <th class="r disc-col" style="width:10%">Discount</th>
                   <th class="r" style="width:13%">Line total</th>
                 </tr>
               </thead>
@@ -422,7 +425,8 @@ const JT_PRESET = {
   "custEmail": "",
   "custPhone": "",
   "vehReg": "",
-  "vehName": "",
+  "vehMake": "",
+  "vehModel": "",
   "vehKm": "",
   "notes": "Replaced engine oil and oil filter. Inspected engine coolant. Inspected drive belt. Check and top up all fluid levels as required (ie window washers, brake fluid, radiator, power steering, transmission etc). Checked lights, wipers/washers, horn and electrical systems. Check cabin filter and air conditioning operation. Perform under vehicle check of steering rack boots, brakes and CV boots, condition of the body and under body/chassis. Inspected front and rear suspension. Checked exhaust system for security and leaks. Check driveline (transmission seals, axle shafts) for leaks etc and report. Check and clean air filter, check battery, fan belt etc. Checked brake pedal height and hand brake lever operation. Inspected condition and pressures of all tyres including spare. Road tested and reported any defects. Attach sticker to windscreen.",
   "footLeft": "Cash available in store",
@@ -469,7 +473,7 @@ const JT_PRESET = {
       "item": "Technician Fee",
       "desc": "James and Tiger",
       "qty": "1",
-      "unit": "60",
+      "unit": "100",
       "disc": ""
     }
   ]
@@ -481,7 +485,7 @@ const JT_PRESET = {
   const STORE_KEY = 'jt-invoice-maker:saved:v1';
   const LOGO_TOKEN = 'embedded:jt-logo';
   const TEXT_FIELDS = ['bizName','bizAddr','invNo','status','invDate','dueDate','custName','custAddr','custEmail','custPhone',
-                       'vehReg','vehName','vehKm','notes','footLeft','footRight','thanks','terms'];
+                       'vehReg','vehMake','vehModel','vehKm','notes','footLeft','footRight','thanks','terms'];
   const f = {}; TEXT_FIELDS.forEach(id => f[id] = document.getElementById(id));
   let logoData = '';
 
@@ -589,38 +593,55 @@ const JT_PRESET = {
     render();
   }
 
-  /* ---------- email provider suggestions ---------- */
-  const EMAIL_DOMAINS = ['gmail.com','hotmail.com','outlook.com','xtra.co.nz','yahoo.com','yahoo.co.nz','icloud.com','live.com','aol.com','orcon.net.nz','slingshot.co.nz','proton.me'];
-  const suggestBox = $('#emailSuggest');
-  let suggestIndex = 0;
-  function closeSuggest(){ suggestBox.hidden = true; suggestBox.innerHTML = ''; f.custEmail.setAttribute('aria-expanded','false'); }
-  function showSuggest(){
-    const m = /^([^@\s]+)@([^@\s]*)$/.exec(f.custEmail.value);
-    const typed = m ? m[2].toLowerCase() : '';
-    const found = m ? EMAIL_DOMAINS.filter(d => d.startsWith(typed) && d !== typed) : [];
-    if(!found.length){ closeSuggest(); return; }
-    suggestIndex = 0;
-    suggestBox.innerHTML = found.map((d,i) => `<li role="option" class="${i?'':'active'}" aria-selected="${!i}">${esc(m[1]+'@'+d)}</li>`).join('');
-    suggestBox.hidden = false;
-    f.custEmail.setAttribute('aria-expanded','true');
+  /* ---------- dropdown suggestions ---------- */
+  // getMatches(value) returns the options to show for what is currently in the box
+  function attachSuggest(input, box, getMatches){
+    let index = 0;
+    function close(){ box.hidden = true; box.innerHTML = ''; input.setAttribute('aria-expanded','false'); }
+    function show(){
+      const found = getMatches(input.value);
+      if(!found.length){ close(); return; }
+      index = 0;
+      box.innerHTML = found.map((v,i) => `<li role="option" class="${i?'':'active'}" aria-selected="${!i}">${esc(v)}</li>`).join('');
+      box.hidden = false; box.scrollTop = 0;
+      input.setAttribute('aria-expanded','true');
+    }
+    function pick(li){ input.value = li.textContent; close(); render(); }
+    input.addEventListener('input', show);
+    input.addEventListener('click', ()=>{ if(!input.value) show(); });
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', e=>{
+      if(box.hidden) return;
+      const items = [...box.children];
+      if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+        e.preventDefault();
+        index = (index + (e.key==='ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items.forEach((li,i)=>{ li.classList.toggle('active', i===index); li.setAttribute('aria-selected', String(i===index)); });
+        items[index].scrollIntoView({block:'nearest'});
+      } else if(e.key==='Enter'){ e.preventDefault(); pick(items[index]); }
+      else if(e.key==='Tab'){ if(input.value) pick(items[index]); }
+      else if(e.key==='Escape'){ e.preventDefault(); close(); }
+    });
+    box.addEventListener('mousedown', e=> e.preventDefault()); // keep focus in the box
+    box.addEventListener('click', e=>{ const li = e.target.closest('li'); if(li) pick(li); });
   }
-  function pickSuggest(li){ f.custEmail.value = li.textContent; closeSuggest(); render(); }
-  f.custEmail.addEventListener('input', showSuggest);
-  f.custEmail.addEventListener('blur', closeSuggest);
-  f.custEmail.addEventListener('keydown', e=>{
-    if(suggestBox.hidden) return;
-    const items = [...suggestBox.children];
-    if(e.key==='ArrowDown' || e.key==='ArrowUp'){
-      e.preventDefault();
-      suggestIndex = (suggestIndex + (e.key==='ArrowDown' ? 1 : -1) + items.length) % items.length;
-      items.forEach((li,i)=>{ li.classList.toggle('active', i===suggestIndex); li.setAttribute('aria-selected', String(i===suggestIndex)); });
-      items[suggestIndex].scrollIntoView({block:'nearest'});
-    } else if(e.key==='Enter'){ e.preventDefault(); pickSuggest(items[suggestIndex]); }
-    else if(e.key==='Tab'){ pickSuggest(items[suggestIndex]); }
-    else if(e.key==='Escape'){ e.preventDefault(); closeSuggest(); }
+
+  const EMAIL_DOMAINS = ['gmail.com','hotmail.com','outlook.com','xtra.co.nz','yahoo.com','yahoo.co.nz','icloud.com','live.com','aol.com','orcon.net.nz','slingshot.co.nz','proton.me'];
+  attachSuggest(f.custEmail, $('#emailSuggest'), value=>{
+    const m = /^([^@\s]+)@([^@\s]*)$/.exec(value);
+    if(!m) return [];
+    const typed = m[2].toLowerCase();
+    return EMAIL_DOMAINS.filter(d => d.startsWith(typed) && d !== typed).map(d => m[1]+'@'+d);
   });
-  suggestBox.addEventListener('mousedown', e=> e.preventDefault()); // keep focus in the email box
-  suggestBox.addEventListener('click', e=>{ const li = e.target.closest('li'); if(li) pickSuggest(li); });
+
+  const CAR_MAKES = ['Alfa Romeo','Audi','BMW','BYD','Chery','Chevrolet','Chrysler','Citroën','Cupra','Daewoo','Daihatsu','Dodge','Fiat','Ford','Foton','GWM','Great Wall','Haval','Hino','Holden','Honda','Hyundai','Isuzu','Iveco','Jaguar','Jeep','Kia','Land Rover','LDV','Lexus','Mahindra','Mazda','Mercedes-Benz','MG','Mini','Mitsubishi','Nissan','Peugeot','Polestar','Porsche','RAM','Renault','Rover','Saab','Škoda','SsangYong','Subaru','Suzuki','Tesla','Toyota','Volkswagen','Volvo'];
+  // ignore case and accents, so "sko" finds Škoda
+  const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  attachSuggest(f.vehMake, $('#makeSuggest'), value=>{
+    const typed = plain(value.trim());
+    // match the start of the name or of any word in it ("benz", "rover")
+    return CAR_MAKES.filter(make => plain(make) !== typed && [plain(make), ...plain(make).split(/[ -]/)].some(w => w.startsWith(typed)));
+  });
 
   /* ---------- render preview ---------- */
   function setText(id, val){ const el = document.getElementById(id); el.textContent = val; return el; }
@@ -641,8 +662,8 @@ const JT_PRESET = {
     setText('pCustAddr', f.custAddr.value);
     setText('pCustEmail', f.custEmail.value);
     setText('pCustPhone', f.custPhone.value);
-    setText('pVehReg', f.vehReg.value);
-    setText('pVehName', f.vehName.value);
+    setText('pVehReg', f.vehReg.value.toUpperCase());
+    setText('pVehName', [f.vehMake.value.trim(), f.vehModel.value.trim()].filter(Boolean).join(' - '));
     setText('pVehKm', f.vehKm.value);
 
     let sub=0, disc=0, total=0; const rows=[];
@@ -656,12 +677,15 @@ const JT_PRESET = {
         <td class="ds">${esc(it.desc)}</td>
         <td class="r">${esc(+c.qty.toFixed(2))}</td>
         <td class="r">${money(c.unit)}</td>
-        <td class="r">${c.disc ? esc(c.label) : '—'}</td>
+        <td class="r disc-col">${c.disc ? esc(c.label) : '—'}</td>
         <td class="r">${money(c.line)}</td>
       </tr>`);
     });
     $('#pRows').innerHTML = rows.length ? rows.join('') : '<tr class="noitems"><td colspan="6">No items</td></tr>';
 
+    // leave the Discount column out when nothing is discounted
+    document.querySelectorAll('.inv-items .disc-col').forEach(el => el.classList.toggle('is-empty', disc===0));
+    const noItems = $('#pRows .noitems td'); if(noItems) noItems.colSpan = disc===0 ? 5 : 6;
     setText('pSub', money(sub));
     setText('pDisc', '−' + money(disc));
     $('#pDiscRow').classList.toggle('is-empty', disc===0);
@@ -710,13 +734,21 @@ const JT_PRESET = {
   /* ---------- data in / out ---------- */
   function collect(forStorage){
     const o = {}; TEXT_FIELDS.forEach(k => o[k] = f[k].value);
+    o.vehReg = o.vehReg.toUpperCase();
     o.items = readItems();
     const g = gstState(); o.gstOn = g.on; o.gstRate = g.rate;
     o.logoDataUrl = (forStorage && logoData === JT_LOGO) ? LOGO_TOKEN : logoData;
     return o;
   }
+  // older files have one "vehName" field: split it into make and model
+  function splitVehicle(d){
+    if(!d.vehName || d.vehMake || d.vehModel) return d;
+    const name = String(d.vehName).trim();
+    const m = /^(.+?)\s+-\s+(.+)$/.exec(name) || /^(land rover|alfa romeo|aston martin|great wall|\S+)\s+(.+)$/i.exec(name);
+    return {...d, vehMake: m ? m[1] : name, vehModel: m ? m[2] : ''};
+  }
   function apply(d, {todayDates=false}={}){
-    d = d || {};
+    d = splitVehicle(d || {});
     TEXT_FIELDS.forEach(k => { if(k!=='status' && k!=='invDate' && k!=='dueDate') f[k].value = d[k] ?? ''; });
     if(todayDates) f.invNo.value = invoiceStamp(); // new invoice
     f.status.value = ['PAID','DUE','OVERDUE'].includes(d.status) ? d.status : 'PAID';
