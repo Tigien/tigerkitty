@@ -37,6 +37,7 @@
 
   /* ---------- Layout ---------- */
   .wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+  #view-editor,.view{padding-top:18px}
   .panel{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
   .panel > .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .panel > .ph h2{margin:0;font-size:15px;color:var(--navy)}
@@ -60,11 +61,92 @@
   .logo-thumb img{max-width:100%;max-height:100%}
   .logo-thumb span{font-size:11px;color:var(--muted)}
 
+
+  /* ---------- app shell ---------- */
+  .app{display:flex;align-items:flex-start;max-width:1320px;margin:0 auto}
+  .sidebar{width:210px;flex:none;position:sticky;top:56px;padding:18px 0 18px 16px;display:flex;flex-direction:column;gap:4px}
+  .main{flex:1;min-width:0}
+  .nav-btn{text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;font-weight:600;color:var(--navy);cursor:pointer}
+  .nav-btn:hover{background:#e2e7ee}
+  .nav-btn[aria-current=page]{background:var(--navy);color:#fff}
+  .side-backup{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+  .side-backup .btn{justify-content:center;font-size:13px}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn.primary:hover{background:var(--navy-2)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--orange-soft);border:1px solid var(--orange);border-radius:10px;padding:9px 14px;margin-bottom:16px;font-weight:600;color:var(--navy)}
+  .banner.bad{background:#fdf0ef;border-color:var(--danger);color:var(--danger)}
+  @media (max-width:1000px){
+    .app{display:block}
+    .sidebar{position:static;width:auto;flex-direction:row;flex-wrap:wrap;padding:12px 16px 0}
+    .side-backup{flex-direction:row;flex-wrap:wrap;align-items:center;margin:0;padding:0;border:0;width:100%}
+  }
+
+  /* ---------- manager, customers, archive ---------- */
+  .field select,.filters input,.filters select{background:#fff}
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .sum{background:linear-gradient(135deg,#d5f0df,#f6fcf8);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .sum.due{background:linear-gradient(135deg,#fdf0b8,#fffcef)} .sum.overdue{background:linear-gradient(135deg,#fbdcd9,#fef6f5)}
+  .sum span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .sum strong{display:block;font-size:21px;color:var(--navy);font-variant-numeric:tabular-nums}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  .filters .field{flex:1 1 140px}
+  .filters .field.wide{flex:3 1 260px}
+  .table-scroll{overflow-x:auto}
+  .list-table{width:100%;border-collapse:collapse}
+  .list-table th{text-align:left;font-size:12px;color:var(--muted);border-bottom:2px solid var(--line);padding:0;white-space:nowrap}
+  .list-table th button{border:0;background:none;width:100%;padding:8px 10px;font-weight:700;cursor:pointer;color:inherit;text-align:inherit}
+  .list-table th[aria-sort=ascending] button::after{content:" ▲"}
+  .list-table th[aria-sort=descending] button::after{content:" ▼"}
+  .list-table td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  .list-table .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .list-table tbody tr{cursor:pointer}
+  .list-table tbody tr:hover td,.list-table tbody tr.selected td{background:var(--orange-soft)}
+  .tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11px;font-weight:800;color:#fff;background:var(--due);white-space:nowrap}
+  .tag.paid{background:var(--paid)} .tag.overdue{background:var(--danger)}
+  .saved-list li[data-act]{cursor:pointer}
+  .saved-list li[data-act]:hover{background:var(--orange-soft)}
+  .saved-list .meta span{display:block}
+  .saved-list .side{text-align:right;font-size:12px;color:var(--muted)}
+  .saved-list .side strong{display:block}
+  .owing{color:var(--danger)}
+
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);z-index:30;background:#fff;border-left:4px solid var(--orange);box-shadow:-8px 0 30px rgba(0,30,60,.18);display:flex;flex-direction:column}
+  @media (min-width:1200px){body.has-drawer .app{margin-right:400px}}
+  .drawer header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;background:var(--navy);color:#fff}
+  .drawer header h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+  .drawer .body{padding:14px 16px;overflow:auto;flex:1}
+  .drawer h3{font-size:13px;color:var(--navy);margin:18px 0 6px}
+  .kv2{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin-bottom:14px}
+  .kv2 .k{color:var(--muted)}
+  .kv2 div{overflow-wrap:anywhere}
+  .pre{white-space:pre-line}
+  .drawer select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+  .drawer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .mini{list-style:none;margin:0;padding:0}
+  .mini li{padding:6px 0;border-bottom:1px solid var(--line)}
+  .history li{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center}
+  .linklike{border:0;background:none;padding:0;text-align:left;color:var(--navy-2);font-weight:700;text-decoration:underline;cursor:pointer}
+
+  dialog{border:0;border-radius:12px;padding:18px 20px;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);color:var(--ink);box-shadow:0 20px 60px rgba(0,30,60,.35)}
+  dialog.wide{width:min(820px,calc(100% - 32px))}
+  dialog::backdrop{background:rgba(0,20,40,.45)}
+  dialog h2{margin:0 0 8px;font-size:17px;color:var(--navy)}
+  .dlg-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+  .veh-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px}
+  .veh-row .icon-btn{height:36px}
+  @media (max-width:760px){.veh-row{grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;padding:10px}.summary{grid-template-columns:1fr}}
+  .radio{display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer}
+  .plan{border-collapse:collapse;width:100%;margin-top:10px}
+  .plan th,.plan td{border:1px solid var(--line);padding:5px 8px;text-align:right}
+  .plan td:first-child{text-align:left}
+
   /* dropdown suggestions */
   .suggest-wrap{position:relative}
   .suggest{position:absolute;left:0;right:0;top:100%;z-index:10;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,30,60,.15);max-height:230px;overflow:auto}
   .suggest li{padding:7px 9px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
   .suggest li:hover,.suggest li.active{background:var(--orange-soft)}
+  .suggest li small{display:block;color:var(--muted);font-size:11px}
 
   /* items editor */
   .items-head,.item-row{display:grid;grid-template-columns:1.3fr 1.8fr 70px 95px 95px 100px 64px;gap:8px;align-items:center}
@@ -173,6 +255,10 @@
   @page{size:A4;margin:12mm}
   @media print{
     html,body{background:#fff !important}
+    .app{display:block;max-width:none}
+    .sidebar,.drawer,dialog{display:none !important}
+    #view-editor{display:block !important}
+    .view:not(#view-editor){display:none !important}
     .topbar,.no-print,.toast{display:none !important}
     .wrap{max-width:none;padding:0;margin:0}
     .panel.preview-panel{border:none;margin:0;background:none}
@@ -190,38 +276,39 @@
 <div class="topbar no-print">
   <div class="topbar-inner">
     <div class="title"><img id="topLogo" alt="" />Invoice maker</div>
-    <div class="tb-group">
+    <div class="tb-group editor-only">
       <button class="btn" id="btnLoadJT" title="Load the J &amp; T auto preset with today's date">Load J &amp; T auto</button>
-      <button class="btn" id="btnSave" title="Save this invoice in this browser">Save invoice</button>
-      <button class="btn" id="btnSavedToggle" aria-expanded="false" aria-controls="savedPanel">Saved invoices<span id="savedCount"></span></button>
+      <button class="btn" id="btnSave" title="Save this invoice to the Invoice Manager">Save invoice</button>
       <button class="btn" id="btnExport" title="Download this invoice as a JSON file">Export JSON</button>
       <button class="btn" id="btnImport" title="Open a JSON invoice file">Import JSON</button>
-      <input type="file" id="fileImport" accept="application/json,.json" hidden />
+      <input type="file" id="fileImport" accept="application/json,.json,.zip,application/zip" hidden />
     </div>
-    <span class="tb-sep"></span>
-    <div class="tb-group">
+    <span class="tb-sep editor-only"></span>
+    <div class="tb-group editor-only">
       <button class="btn warn" id="btnReset">Reset</button>
       <button class="btn accent" id="btnPrint">Print / Save PDF</button>
     </div>
   </div>
 </div>
 
-<div class="wrap">
+<div class="app">
+<nav class="sidebar no-print" aria-label="Sections">
+  <button class="nav-btn" data-view="editor" aria-current="page">New Invoice</button>
+  <button class="nav-btn" data-view="manager">Invoice Manager</button>
+  <button class="nav-btn" data-view="customers">Customers</button>
+  <button class="nav-btn" data-view="archive">Archive / Trash<span id="archiveCount"></span></button>
+  <div class="side-backup">
+    <button class="btn" id="btnBackup">Download Backup / Export</button>
+    <button class="btn" id="btnRestore">Import Backup</button>
+    <input type="file" id="fileBackup" accept=".zip,.json,application/zip,application/json" hidden />
+    <span class="hint" id="lastBackup"></span>
+  </div>
+</nav>
+<main class="main">
+<div class="wrap" style="padding-bottom:0"><div class="banner bad no-print" id="storageWarn" role="alert" hidden></div></div>
 
-  <!-- Saved invoices -->
-  <section class="panel no-print" id="savedPanel" hidden>
-    <div class="ph">
-      <h2>Saved invoices</h2>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn small" id="btnBackup">Back up all to file</button>
-        <button class="btn small" id="btnSavedClose">Close</button>
-      </div>
-    </div>
-    <div class="pb">
-      <ul class="saved-list" id="savedList"></ul>
-      <p class="hint" style="margin:10px 0 0">Saved invoices live in this browser on this computer. Use “Back up all to file” now and then so you don't lose them if the browser data is cleared. Import JSON accepts both single invoices and backup files.</p>
-    </div>
-  </section>
+<div class="wrap view" id="view-editor">
+  <div class="banner no-print" id="editBanner" hidden><span id="editBannerText"></span><button class="btn small" id="btnBannerNew">Start a new J &amp; T invoice</button></div>
 
   <!-- Editor -->
   <section class="panel no-print">
@@ -248,6 +335,7 @@
             <div class="field"><label for="invNo">Invoice number</label><input id="invNo" /></div>
             <div class="field"><label for="status">Status</label>
               <select id="status"><option value="PAID">Paid</option><option value="DUE">Due</option><option value="OVERDUE">Overdue</option></select>
+              <span class="hint" id="statusHint"></span>
             </div>
           </div>
           <div class="grid g2">
@@ -260,7 +348,9 @@
       <div class="sub">Bill to</div>
       <div class="grid g2">
         <div class="grid" style="align-content:start">
-          <div class="field"><label for="custName">Customer name</label><input id="custName" /></div>
+          <div class="field suggest-wrap"><label for="custName">Customer name</label><input id="custName" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nameSuggest" />
+            <ul class="suggest" id="nameSuggest" role="listbox" hidden></ul>
+          </div>
           <div class="field suggest-wrap"><label for="custEmail">Email</label><input id="custEmail" type="email" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="emailSuggest" />
             <ul class="suggest" id="emailSuggest" role="listbox" hidden></ul>
           </div>
@@ -271,7 +361,9 @@
 
       <div class="sub">Vehicle</div>
       <div class="grid g4">
-        <div class="field"><label for="vehReg">Registration</label><input id="vehReg" /></div>
+        <div class="field suggest-wrap"><label for="vehReg">Registration</label><input id="vehReg" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="regSuggest" />
+          <ul class="suggest" id="regSuggest" role="listbox" hidden></ul>
+        </div>
         <div class="field suggest-wrap"><label for="vehMake">Make</label><input id="vehMake" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="makeSuggest" />
           <ul class="suggest" id="makeSuggest" role="listbox" hidden></ul>
         </div>
@@ -407,6 +499,97 @@
   </section>
 </div>
 
+<!-- Invoice Manager -->
+<div class="wrap view no-print" id="view-manager" hidden>
+  <div class="summary" aria-live="polite">
+    <div class="sum paid"><span>Total Paid</span><strong id="sumPAID"></strong><span id="numPAID"></span></div>
+    <div class="sum due"><span>Total Due</span><strong id="sumDUE"></strong><span id="numDUE"></span></div>
+    <div class="sum overdue"><span>Total Overdue</span><strong id="sumOVERDUE"></strong><span id="numOVERDUE"></span></div>
+  </div>
+  <section class="panel">
+    <div class="ph"><h2>Invoice Manager</h2><button class="btn small" id="btnClearFilters">Clear filters</button></div>
+    <div class="pb">
+      <div class="filters">
+        <div class="field wide"><label for="mSearch">Search</label><input id="mSearch" type="search" placeholder="Invoice number, name, phone, email, rego…" /></div>
+        <div class="field"><label for="mStatus">Status</label><select id="mStatus"><option value="all">All</option><option value="PAID">Paid</option><option value="DUE">Due</option><option value="OVERDUE">Overdue</option></select></div>
+        <div class="field"><label for="mAmountMode">Amount</label><select id="mAmountMode"><option value="any">Any amount</option><option value="between">Between</option><option value="above">Above</option><option value="below">Below</option></select></div>
+        <div class="field" id="mMinWrap" hidden><label for="mMin">From / above ($)</label><input id="mMin" type="number" step="0.01" inputmode="decimal" /></div>
+        <div class="field" id="mMaxWrap" hidden><label for="mMax">To / below ($)</label><input id="mMax" type="number" step="0.01" inputmode="decimal" /></div>
+        <div class="field"><label for="mPreset">Invoice date</label><select id="mPreset"><option value="all">All Time</option><option value="month">This Month</option><option value="quarter">Last 3 Months</option><option value="year">This Year</option><option value="custom">Custom range</option></select></div>
+        <div class="field"><label for="mFrom">Start date</label><input id="mFrom" type="date" /></div>
+        <div class="field"><label for="mTo">End date</label><input id="mTo" type="date" /></div>
+        <div class="field"><label for="mSort">Sort</label><select id="mSort"><option value="date:-1">Newest first</option><option value="date:1">Oldest first</option><option value="total:-1">Amount: highest to lowest</option><option value="total:1">Amount: lowest to highest</option><option value="status:1">Status</option><option value="" disabled hidden>By column</option></select></div>
+      </div>
+      <p class="hint" id="mCount"></p>
+      <div class="table-scroll">
+        <table class="list-table" id="mTable">
+          <thead><tr>
+            <th data-sort="number"><button>Invoice #</button></th><th data-sort="date"><button>Date</button></th>
+            <th data-sort="customer"><button>Customer</button></th><th data-sort="vehicle"><button>Vehicle</button></th>
+            <th data-sort="status"><button>Status</button></th><th data-sort="total" class="r"><button>Total</button></th>
+          </tr></thead>
+          <tbody id="mRows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="mEmpty"></p>
+    </div>
+  </section>
+</div>
+
+<!-- Customers -->
+<div class="wrap view no-print" id="view-customers" hidden>
+  <section class="panel">
+    <div class="ph"><h2>Customers</h2><button class="btn small primary" id="btnAddCustomer">+ Add customer</button></div>
+    <div class="pb">
+      <div class="field"><label for="cSearch">Search</label><input id="cSearch" type="search" placeholder="Name, email, phone, make or model…" /></div>
+      <ul class="saved-list" id="cRows"></ul>
+      <p class="empty" id="cEmpty"></p>
+    </div>
+  </section>
+</div>
+
+<!-- Archive -->
+<div class="wrap view no-print" id="view-archive" hidden>
+  <section class="panel"><div class="ph"><h2>Deleted invoices</h2></div><div class="pb"><ul class="saved-list" id="aInvoices"></ul></div></section>
+  <section class="panel"><div class="ph"><h2>Deleted customers</h2></div><div class="pb"><ul class="saved-list" id="aCustomers"></ul></div></section>
+</div>
+</main>
+</div>
+
+<aside class="drawer no-print" id="drawer" aria-labelledby="drawerTitle" hidden>
+  <header><h2 id="drawerTitle"></h2><button class="icon-btn" id="drawerClose" aria-label="Close panel">✕</button></header>
+  <div class="body" id="drawerBody"></div>
+</aside>
+
+<dialog id="askDialog"></dialog>
+
+<dialog id="custDialog" class="wide">
+  <form id="custForm" autocomplete="off">
+    <h2 id="custTitle"></h2>
+    <p class="hint" id="custFolder"></p>
+    <div class="sub">Bill to</div>
+    <div class="grid g3">
+      <div class="field"><label for="cfName">Customer name</label><input id="cfName" name="cfName" /></div>
+      <div class="field"><label for="cfEmail">Email</label><input id="cfEmail" name="cfEmail" /></div>
+      <div class="field"><label for="cfPhone">Phone number</label><input id="cfPhone" name="cfPhone" type="tel" /></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label for="cfAddr">Customer address</label><textarea id="cfAddr" name="cfAddr" rows="3"></textarea></div>
+    <div class="sub">Vehicles</div>
+    <div id="custVehicles"></div>
+    <button type="button" class="btn small" id="btnAddVehicle">+ Add vehicle</button>
+    <div class="dlg-actions"><button type="button" class="btn" id="btnCustCancel">Cancel</button><button type="submit" class="btn primary">Save customer</button></div>
+  </form>
+</dialog>
+
+<dialog id="importDialog">
+  <h2>Import backup</h2>
+  <p id="importSummary"></p>
+  <label class="radio"><input type="radio" name="importMode" value="merge" checked /> <span><strong>Merge</strong> with what is on this device</span></label>
+  <label class="radio"><input type="radio" name="importMode" value="replace" /> <span><strong>Replace</strong> everything on this device</span></label>
+  <div id="importPlan"></div>
+  <div class="dlg-actions"><button class="btn" id="btnImportBackupFirst">Back up current data first</button><button class="btn" id="btnImportCancel">Cancel</button><button class="btn primary" id="btnImportGo">Import</button></div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -480,9 +663,182 @@ const JT_PRESET = {
 };
 </script>
 <script>
+/* ---------- Storage: IndexedDB, with a localStorage fallback ---------- */
+window.JTStore = (function(){
+  const DB_NAME = 'jt-invoice-manager';
+  const LS_KEY = 'jt-invoice-manager:data:v1';
+  const USED_IDB_KEY = 'jt-invoice-manager:used-idb';
+  const STORES = ['customers','invoices','meta'];
+  const KEY = {customers:'id', invoices:'id', meta:'key'};
+  let cache = {customers:new Map(), invoices:new Map(), meta:new Map()};
+  let db = null, mode = 'memory', warning = '';
+  const listeners = [];
+  const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(DB_NAME) : null;
+  const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+  function openDB(){
+    return new Promise((resolve, reject)=>{
+      if(!window.indexedDB) return reject(new Error('IndexedDB is not available'));
+      const timer = setTimeout(()=>reject(new Error('IndexedDB did not respond')), 5000);
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = ()=> STORES.forEach(s => req.result.createObjectStore(s, {keyPath:KEY[s]}));
+      req.onsuccess = ()=>{ clearTimeout(timer); req.result.onversionchange = ()=>req.result.close(); resolve(req.result); };
+      req.onerror = ()=>{ clearTimeout(timer); reject(req.error); };
+    });
+  }
+  function readDB(){
+    return new Promise((resolve, reject)=>{
+      const out = {};
+      const t = db.transaction(STORES, 'readonly');
+      STORES.forEach(s => { const r = t.objectStore(s).getAll(); r.onsuccess = ()=>{ out[s] = r.result; }; });
+      t.oncomplete = ()=>resolve(out);
+      t.onerror = t.onabort = ()=>reject(t.error);
+    });
+  }
+  function readLocal(){
+    try{ return JSON.parse(lsGet(LS_KEY)) || {}; }catch(e){ return {}; }
+  }
+  function fill(data){
+    const next = {};
+    STORES.forEach(s => next[s] = new Map((data[s]||[]).map(o => [o[KEY[s]], o])));
+    cache = next;
+  }
+
+  // ops: [{store, put}] or [{store, del:key}] or [{store, clear:true}]. All succeed or none do.
+  async function write(ops){
+    ops = ops.map(op => op.put ? {store:op.store, put:copy(op.put)} : op);
+    const next = {};
+    STORES.forEach(s => next[s] = new Map(cache[s]));
+    ops.forEach(op => {
+      if(op.clear) next[op.store].clear();
+      else if(op.put) next[op.store].set(op.put[KEY[op.store]], op.put);
+      else next[op.store].delete(op.del);
+    });
+    if(mode === 'idb'){
+      await new Promise((resolve, reject)=>{
+        const t = db.transaction(STORES, 'readwrite');
+        t.oncomplete = resolve;
+        t.onerror = t.onabort = ()=>reject(t.error || new Error('Save was aborted'));
+        ops.forEach(op => {
+          const s = t.objectStore(op.store);
+          if(op.clear) s.clear(); else if(op.put) s.put(op.put); else s.delete(op.del);
+        });
+      });
+    } else if(mode === 'local'){
+      const dump = {}; STORES.forEach(s => dump[s] = [...next[s].values()]);
+      localStorage.setItem(LS_KEY, JSON.stringify(dump)); // throws when full
+    }
+    cache = next;
+    if(channel) channel.postMessage('changed');
+  }
+
+  async function reload(){
+    if(mode === 'idb') fill(await readDB());
+    else if(mode === 'local') fill(readLocal());
+  }
+
+  async function init(){
+    try{
+      db = await openDB(); mode = 'idb';
+      await reload();
+      try{ localStorage.setItem(USED_IDB_KEY, '1'); }catch(e){}
+      // anything written while IndexedDB was unavailable gets folded back in (newest copy wins)
+      if(lsGet(LS_KEY)){
+        const left = readLocal(), ops = [];
+        STORES.forEach(s => (left[s]||[]).forEach(o => {
+          const have = cache[s].get(o[KEY[s]]);
+          if(!have || (o.updatedAt||'') > (have.updatedAt||'')) ops.push({store:s, put:o});
+        }));
+        if(ops.length) await write(ops);
+        localStorage.removeItem(LS_KEY);
+      }
+    }catch(err){
+      try{
+        localStorage.setItem('jt-invoice-manager:test','1'); localStorage.removeItem('jt-invoice-manager:test');
+        mode = 'local'; await reload();
+        if(lsGet(USED_IDB_KEY)) warning = 'Your saved records could not be opened. Close this page and open it again before adding anything.';
+      }catch(e){
+        mode = 'memory';
+        warning = 'This browser is not letting the app save anything. Download a backup before you close this page.';
+      }
+    }
+    if(channel) channel.onmessage = async ()=>{ await reload(); listeners.forEach(fn => fn()); };
+  }
+
+  return {
+    init, write, reload,
+    all: s => [...cache[s].values()],           // read only: copy with get() before changing
+    get: (s, key) => copy(cache[s].get(key)),
+    onExternalChange: fn => listeners.push(fn),
+    mode: () => mode,
+    warning: () => warning
+  };
+})();
+
+/* ---------- Minimal .zip writer and reader (works offline) ---------- */
+window.JTZip = (function(){
+  const TABLE = new Uint32Array(256).map((_, n) => { let c = n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; return c>>>0; });
+  function crc32(bytes){ let c = 0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c = TABLE[(c ^ bytes[i]) & 255] ^ (c>>>8); return (c ^ 0xFFFFFFFF)>>>0; }
+
+  // files: [{name, text}] -> Blob (stored, not compressed)
+  function create(files){
+    if(files.length > 65000) throw new Error('Too many records for one zip file');
+    const enc = new TextEncoder(), now = new Date(), parts = [], central = [];
+    const time = (now.getHours()<<11) | (now.getMinutes()<<5) | (now.getSeconds()>>1);
+    const date = ((now.getFullYear()-1980)<<9) | ((now.getMonth()+1)<<5) | now.getDate();
+    let offset = 0;
+    const header = (size, fields) => {
+      const b = new Uint8Array(size), v = new DataView(b.buffer);
+      fields.forEach(([at, val, len]) => len === 4 ? v.setUint32(at, val, true) : v.setUint16(at, val, true));
+      return b;
+    };
+    files.forEach(file => {
+      const name = enc.encode(file.name), data = enc.encode(file.text), crc = crc32(data), n = data.length;
+      parts.push(header(30, [[0,0x04034b50,4],[4,20],[6,0x0800],[10,time],[12,date],[14,crc,4],[18,n,4],[22,n,4],[26,name.length]]), name, data);
+      central.push(header(46, [[0,0x02014b50,4],[4,20],[6,20],[8,0x0800],[12,time],[14,date],[16,crc,4],[20,n,4],[24,n,4],[28,name.length],[42,offset,4]]), name);
+      offset += 30 + name.length + n;
+    });
+    const size = central.reduce((s,p)=>s+p.length, 0);
+    const end = header(22, [[0,0x06054b50,4],[8,files.length],[10,files.length],[12,size,4],[16,offset,4]]);
+    return new Blob([...parts, ...central, end], {type:'application/zip'});
+  }
+
+  // ArrayBuffer -> [{name, text}]. Also reads zips that were re-compressed by Windows or macOS.
+  async function read(buffer){
+    const bytes = new Uint8Array(buffer), v = new DataView(buffer), dec = new TextDecoder();
+    let end = -1;
+    for(let i = bytes.length - 22; i >= 0 && i >= bytes.length - 65558; i--){ if(v.getUint32(i, true) === 0x06054b50){ end = i; break; } }
+    if(end < 0) throw new Error('The zip file is damaged or incomplete.');
+    const count = v.getUint16(end+10, true);
+    let at = v.getUint32(end+16, true);
+    const out = [];
+    for(let k=0; k<count; k++){
+      if(v.getUint32(at, true) !== 0x02014b50) throw new Error('The zip file is damaged.');
+      const method = v.getUint16(at+10, true), crc = v.getUint32(at+16, true), packed = v.getUint32(at+20, true);
+      const nameLen = v.getUint16(at+28, true), extraLen = v.getUint16(at+30, true), noteLen = v.getUint16(at+32, true);
+      const local = v.getUint32(at+42, true);
+      const name = dec.decode(bytes.subarray(at+46, at+46+nameLen)).replace(/\\/g,'/');
+      at += 46 + nameLen + extraLen + noteLen;
+      if(name.endsWith('/') || name.startsWith('__MACOSX') || !name.endsWith('.json')) continue;
+      const start = local + 30 + v.getUint16(local+26, true) + v.getUint16(local+28, true);
+      let data = bytes.subarray(start, start+packed);
+      if(method === 8){
+        if(!window.DecompressionStream) throw new Error('This browser cannot open a re-compressed zip. Use the original backup file.');
+        data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      } else if(method !== 0) throw new Error('The zip uses an unsupported compression type.');
+      if(crc32(data) !== crc) throw new Error('A file inside the zip is damaged: ' + name);
+      out.push({name, text: dec.decode(data)});
+    }
+    return out;
+  }
+  return {create, read};
+})();
+</script>
+<script>
 (function(){
   const $ = s => document.querySelector(s);
-  const STORE_KEY = 'jt-invoice-maker:saved:v1';
   const LOGO_TOKEN = 'embedded:jt-logo';
   const TEXT_FIELDS = ['bizName','bizAddr','invNo','status','invDate','dueDate','custName','custAddr','custEmail','custPhone',
                        'vehReg','vehMake','vehModel','vehKm','notes','footLeft','footRight','thanks','terms'];
@@ -594,36 +950,38 @@ const JT_PRESET = {
   }
 
   /* ---------- dropdown suggestions ---------- */
-  // getMatches(value) returns the options to show for what is currently in the box
-  function attachSuggest(input, box, getMatches){
-    let index = 0;
-    function close(){ box.hidden = true; box.innerHTML = ''; input.setAttribute('aria-expanded','false'); }
-    function show(){
-      const found = getMatches(input.value);
+  // getMatches(value, browsing) returns strings, or {title, sub, auto, pick} objects
+  function attachSuggest(input, box, getMatches, opts={}){
+    let index = -1, arrowed = false, found = [];
+    function close(){ box.hidden = true; box.innerHTML = ''; found = []; input.setAttribute('aria-expanded','false'); }
+    function mark(){
+      [...box.children].forEach((li,i)=>{ li.classList.toggle('active', i===index); li.setAttribute('aria-selected', String(i===index)); });
+    }
+    function show(browsing){
+      found = getMatches(input.value, browsing === true).map(m => typeof m === 'string' ? {title:m, auto:true, pick:()=>{ input.value = m; }} : m);
       if(!found.length){ close(); return; }
-      index = 0;
-      box.innerHTML = found.map((v,i) => `<li role="option" class="${i?'':'active'}" aria-selected="${!i}">${esc(v)}</li>`).join('');
-      box.hidden = false; box.scrollTop = 0;
+      arrowed = false; index = found[0].auto ? 0 : -1;
+      box.innerHTML = found.map(m => `<li role="option">${esc(m.title)}${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</li>`).join('');
+      mark(); box.hidden = false; box.scrollTop = 0;
       input.setAttribute('aria-expanded','true');
     }
-    function pick(li){ input.value = li.textContent; close(); render(); }
-    input.addEventListener('input', show);
-    input.addEventListener('click', ()=>{ if(!input.value) show(); });
+    function pick(i){ const m = found[i]; close(); m.pick(); render(); }
+    input.addEventListener('input', ()=> show(false));
+    input.addEventListener('click', ()=>{ if(box.hidden && (opts.onFocus || !input.value)) show(true); });
+    if(opts.onFocus) input.addEventListener('focus', ()=> show(true));
     input.addEventListener('blur', close);
     input.addEventListener('keydown', e=>{
       if(box.hidden) return;
-      const items = [...box.children];
       if(e.key==='ArrowDown' || e.key==='ArrowUp'){
-        e.preventDefault();
-        index = (index + (e.key==='ArrowDown' ? 1 : -1) + items.length) % items.length;
-        items.forEach((li,i)=>{ li.classList.toggle('active', i===index); li.setAttribute('aria-selected', String(i===index)); });
-        items[index].scrollIntoView({block:'nearest'});
-      } else if(e.key==='Enter'){ e.preventDefault(); pick(items[index]); }
-      else if(e.key==='Tab'){ if(input.value) pick(items[index]); }
-      else if(e.key==='Escape'){ e.preventDefault(); close(); }
+        e.preventDefault(); arrowed = true;
+        index = index < 0 ? (e.key==='ArrowDown' ? 0 : found.length-1) : (index + (e.key==='ArrowDown' ? 1 : -1) + found.length) % found.length;
+        mark(); box.children[index].scrollIntoView({block:'nearest'});
+      } else if(e.key==='Enter'){ if(index >= 0){ e.preventDefault(); pick(index); } else close(); }
+      else if(e.key==='Tab'){ if(index >= 0 && (arrowed || input.value)) pick(index); }
+      else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
     });
     box.addEventListener('mousedown', e=> e.preventDefault()); // keep focus in the box
-    box.addEventListener('click', e=>{ const li = e.target.closest('li'); if(li) pick(li); });
+    box.addEventListener('click', e=>{ const li = e.target.closest('li'); if(li) pick([...box.children].indexOf(li)); });
   }
 
   const EMAIL_DOMAINS = ['gmail.com','hotmail.com','outlook.com','xtra.co.nz','yahoo.com','yahoo.co.nz','icloud.com','live.com','aol.com','orcon.net.nz','slingshot.co.nz','proton.me'];
@@ -637,11 +995,11 @@ const JT_PRESET = {
   const CAR_MAKES = ['Alfa Romeo','Audi','BMW','BYD','Chery','Chevrolet','Chrysler','Citroën','Cupra','Daewoo','Daihatsu','Dodge','Fiat','Ford','Foton','GWM','Great Wall','Haval','Hino','Holden','Honda','Hyundai','Isuzu','Iveco','Jaguar','Jeep','Kia','Land Rover','LDV','Lexus','Mahindra','Mazda','Mercedes-Benz','MG','Mini','Mitsubishi','Nissan','Peugeot','Polestar','Porsche','RAM','Renault','Rover','Saab','Škoda','SsangYong','Subaru','Suzuki','Tesla','Toyota','Volkswagen','Volvo'];
   // ignore case and accents, so "sko" finds Škoda
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  attachSuggest(f.vehMake, $('#makeSuggest'), value=>{
+  function makeMatches(value){
     const typed = plain(value.trim());
     // match the start of the name or of any word in it ("benz", "rover")
     return CAR_MAKES.filter(make => plain(make) !== typed && [plain(make), ...plain(make).split(/[ -]/)].some(w => w.startsWith(typed)));
-  });
+  }
 
   /* ---------- render preview ---------- */
   function setText(id, val){ const el = document.getElementById(id); el.textContent = val; return el; }
@@ -652,8 +1010,10 @@ const JT_PRESET = {
     setText('pInvDate', formatDate(f.invDate.value));
     setText('pDueDate', formatDate(f.dueDate.value));
 
-    const pill = setText('pStatus', f.status.value);
-    pill.className = 'pill ' + f.status.value.toLowerCase();
+    const shown = statusOf({status: f.status.value, dueDate: f.dueDate.value});
+    const pill = setText('pStatus', shown);
+    pill.className = 'pill ' + shown.toLowerCase();
+    $('#statusHint').textContent = shown !== f.status.value ? 'Past its due date, so it shows as Overdue.' : '';
 
     const logo = $('#pLogo');
     if(logoData){ logo.src = logoData; logo.classList.remove('is-empty'); } else { logo.removeAttribute('src'); logo.classList.add('is-empty'); }
@@ -715,6 +1075,7 @@ const JT_PRESET = {
   /* scale the A4 sheet down on narrow screens so it keeps the exact print layout */
   function fitPreview(){
     const stage = $('#stage'), holder = $('#sheetHolder'), sheet = $('#sheet');
+    if(!stage.clientWidth) return; // the maker is not on screen
     holder.style.transform = 'none'; holder.style.width = ''; holder.style.height = '';
     const avail = stage.clientWidth, w = sheet.offsetWidth, h = sheet.offsetHeight;
     const s = Math.min(1, avail / w);
@@ -747,81 +1108,29 @@ const JT_PRESET = {
     const m = /^(.+?)\s+-\s+(.+)$/.exec(name) || /^(land rover|alfa romeo|aston martin|great wall|\S+)\s+(.+)$/i.exec(name);
     return {...d, vehMake: m ? m[1] : name, vehModel: m ? m[2] : ''};
   }
-  function apply(d, {todayDates=false}={}){
+  function apply(d, {todayDates=false, keepBlankDates=false}={}){
     d = splitVehicle(d || {});
     TEXT_FIELDS.forEach(k => { if(k!=='status' && k!=='invDate' && k!=='dueDate') f[k].value = d[k] ?? ''; });
     if(todayDates) f.invNo.value = invoiceStamp(); // new invoice
     f.status.value = ['PAID','DUE','OVERDUE'].includes(d.status) ? d.status : 'PAID';
-    f.invDate.value = todayDates ? todayISO() : (d.invDate || todayISO());
-    f.dueDate.value = todayDates ? todayISO() : (d.dueDate || todayISO());
+    f.invDate.value = todayDates ? todayISO() : (d.invDate || (keepBlankDates ? '' : todayISO()));
+    f.dueDate.value = todayDates ? todayISO() : (d.dueDate || (keepBlankDates ? '' : todayISO()));
     setGst(!!d.gstOn, d.gstRate);
-    const logo = d.logoDataUrl === LOGO_TOKEN ? JT_LOGO : (d.logoDataUrl || '');
+    const logo = d.logoDataUrl === LOGO_TOKEN ? JT_LOGO : (/^data:image\/[^"<>]*$/.test(d.logoDataUrl || '') ? d.logoDataUrl : '');
     itemsWrap.innerHTML = '';
     (Array.isArray(d.items) && d.items.length ? d.items : [{}]).forEach(it => addItem(it));
     setLogo(logo); // also renders
   }
 
-  /* ---------- saved invoices (browser storage) ---------- */
-  function loadStore(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }catch(e){ return []; } }
-  function saveStore(list){
-    try{ localStorage.setItem(STORE_KEY, JSON.stringify(list)); return true; }
-    catch(e){ alert('Could not save in this browser (storage may be full or blocked). Use Export JSON instead.'); return false; }
-  }
+  /* ---------- totals and status ---------- */
   function totalOf(d){
     const ex = (d.items||[]).reduce((s,it)=>s+lineCalc(it).line,0);
     return gstCalc(ex, {on:!!d.gstOn, rate:cleanRate(d.gstRate)}).total;
   }
-  function renderSaved(){
-    const list = loadStore().sort((a,b)=> (b.savedAt||'').localeCompare(a.savedAt||''));
-    $('#savedCount').textContent = list.length ? ` (${list.length})` : '';
-    const ul = $('#savedList');
-    if(!list.length){ ul.innerHTML = '<li class="empty">No saved invoices yet. Fill in an invoice and press “Save invoice”.</li>'; return; }
-    ul.innerHTML = list.map(e=>`
-      <li>
-        <div class="meta">
-          <strong>#${esc(e.data.invNo||'—')} · ${esc(e.data.custName||'No customer')}${e.data.vehReg?' · '+esc(e.data.vehReg):''}</strong>
-          <span>${esc(formatDate(e.data.invDate))} · ${money(totalOf(e.data))} · ${esc(e.data.status||'')} · saved ${esc(new Date(e.savedAt).toLocaleString('en-NZ'))}</span>
-        </div>
-        <button class="btn small" data-load="${esc(e.id)}">Open</button>
-        <button class="btn small ghost-danger" data-del="${esc(e.id)}">Delete</button>
-      </li>`).join('');
+  function statusOf(d){
+    if(d.status === 'DUE') return d.dueDate && d.dueDate < todayISO() ? 'OVERDUE' : 'DUE';
+    return d.status === 'OVERDUE' ? 'OVERDUE' : 'PAID';
   }
-  $('#savedList').addEventListener('click', e=>{
-    const loadId = e.target.dataset.load, delId = e.target.dataset.del;
-    const list = loadStore();
-    if(loadId){ const it = list.find(x=>x.id===loadId); if(it){ apply(it.data); toast('Opened invoice #'+(it.data.invNo||'')); window.scrollTo({top:0,behavior:'smooth'}); } }
-    if(delId){
-      const it = list.find(x=>x.id===delId);
-      if(it && confirm(`Delete saved invoice #${it.data.invNo||''} (${it.data.custName||'no customer'})?`)){
-        saveStore(list.filter(x=>x.id!==delId)); renderSaved(); toast('Deleted');
-      }
-    }
-  });
-
-  $('#btnSave').addEventListener('click', ()=>{
-    const data = collect(true);
-    const id = ('inv-' + (data.invNo||'') + '-' + (data.custName||'')).toLowerCase().replace(/\s+/g,'-');
-    const list = loadStore();
-    const existing = list.findIndex(x=>x.id===id);
-    if(existing>=0 && !confirm(`Invoice #${data.invNo} for ${data.custName||'no customer'} is already saved. Replace it?`)) return;
-    const entry = {id, savedAt:new Date().toISOString(), data};
-    if(existing>=0) list[existing]=entry; else list.push(entry);
-    if(saveStore(list)){ renderSaved(); toast('Invoice saved'); }
-  });
-
-  $('#btnSavedToggle').addEventListener('click', ()=>{
-    const p = $('#savedPanel'); p.hidden = !p.hidden;
-    $('#btnSavedToggle').setAttribute('aria-expanded', String(!p.hidden));
-    if(!p.hidden){ renderSaved(); p.scrollIntoView({behavior:'smooth',block:'start'}); }
-  });
-  $('#btnSavedClose').addEventListener('click', ()=>{ $('#savedPanel').hidden = true; $('#btnSavedToggle').setAttribute('aria-expanded','false'); });
-
-  $('#btnBackup').addEventListener('click', ()=>{
-    const list = loadStore();
-    if(!list.length){ toast('Nothing saved yet'); return; }
-    const full = list.map(e=>({...e, data:{...e.data, logoDataUrl: e.data.logoDataUrl===LOGO_TOKEN ? JT_LOGO : e.data.logoDataUrl}}));
-    download(`invoices-backup-${todayISO()}.json`, JSON.stringify({type:'invoice-backup', savedInvoices: full}, null, 2));
-  });
 
   /* ---------- export / import files ---------- */
   $('#btnExport').addEventListener('click', ()=>{
@@ -829,37 +1138,18 @@ const JT_PRESET = {
     download(`invoice-${safeName(d.invNo)||'draft'}${d.custName?'-'+safeName(d.custName):''}.json`, JSON.stringify(d, null, 2));
   });
   $('#btnImport').addEventListener('click', ()=> $('#fileImport').click());
-  $('#fileImport').addEventListener('change', async e=>{
+  $('#fileImport').addEventListener('change', e=>{
     const file = e.target.files && e.target.files[0]; e.target.value = '';
-    if(!file) return;
-    let data;
-    try{ data = JSON.parse(await file.text()); }catch(err){ alert('That file is not valid JSON.'); return; }
-    if(data && data.type==='invoice-backup' && Array.isArray(data.savedInvoices)){
-      const list = loadStore(); let added=0;
-      data.savedInvoices.forEach(e=>{
-        if(!e || !e.data) return;
-        if(e.data.logoDataUrl === JT_LOGO) e.data.logoDataUrl = LOGO_TOKEN;
-        const i = list.findIndex(x=>x.id===e.id);
-        if(i>=0) list[i]=e; else list.push(e);
-        added++;
-      });
-      if(saveStore(list)){ renderSaved(); $('#savedPanel').hidden=false; toast(`Restored ${added} saved invoice${added===1?'':'s'}`); }
-      return;
-    }
-    apply(data);
-    toast('Imported ' + file.name);
+    if(file) window.Manager.importFile(file);
   });
 
   /* ---------- preset / reset / print ---------- */
   $('#btnLoadJT').addEventListener('click', ()=>{
-    apply({...JT_PRESET, logoDataUrl: JT_LOGO}, {todayDates:true});
-    toast('Loaded J & T auto — dated today');
+    if(window.Manager.newInvoice('preset')) toast('Loaded J & T auto — dated today');
   });
 
   $('#btnReset').addEventListener('click', ()=>{
-    if(!confirm('Clear every field, item and the logo? Unsaved changes will be lost.')) return;
-    apply({}, {todayDates:true});
-    toast('Cleared');
+    if(window.Manager.newInvoice('blank')) toast('Cleared');
   });
 
   $('#btnPrint').addEventListener('click', ()=> window.print());
@@ -890,8 +1180,906 @@ const JT_PRESET = {
   /* ---------- start: J & T auto preset, dated today ---------- */
   $('#topLogo').src = JT_LOGO;
   apply({}, {todayDates:true});
-  renderSaved();
+  window.Editor = {$, esc, money, formatDate, toast, todayISO, invoiceStamp, f, TEXT_FIELDS, JT_LOGO, JT_PRESET, LOGO_TOKEN,
+                   collect, apply, render, totalOf, statusOf, splitVehicle, attachSuggest, makeMatches};
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitPreview);
+})();
+</script>
+<script>
+/* ---------- Invoice Manager, customers, archive and backup ---------- */
+(function(){
+  const S = window.JTStore, Z = window.JTZip, E = window.Editor;
+  const {$, esc, money, formatDate, toast, todayISO, f} = E;
+  const $$ = s => [...document.querySelectorAll(s)];
+  const LEGACY_KEY = 'jt-invoice-maker:saved:v1';
+  const STATUS_NAME = {PAID:'Paid', DUE:'Due', OVERDUE:'Overdue'};
+  const blankCurrent = () => ({id:null, loadedAt:null, customerId:null, vehicleId:null, declinedCustomer:null, declinedVehicle:null});
+  let current = blankCurrent();   // what the invoice maker is working on
+  let baseline = '';              // to detect unsaved changes
+  let view = 'editor';
+  let drawer = null;              // {type:'invoice'|'customer', id}
+  let sort = {key:'date', dir:-1};
+  let saving = false;
+
+  /* ---------- small helpers ---------- */
+  const now = () => new Date().toISOString();
+  const uid = () => Date.now().toString(36) + '-' + [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const str = v => v === undefined || v === null ? '' : String(v);
+  const norm = s => str(s).trim().toLowerCase().replace(/\s+/g,' ');
+  const normReg = s => str(s).replace(/\s+/g,'').toUpperCase();
+  const normPhone = s => str(s).replace(/\D+/g,'').replace(/^64/,'0');
+  const customers = () => S.all('customers').filter(c => !c.deletedAt);
+  const invoices = () => S.all('invoices').filter(i => !i.deletedAt);
+  const custLabel = c => c.name.trim() || '(no name)';
+  const vehicleName = v => [v.make, v.model].map(x=>str(x).trim()).filter(Boolean).join(' - ');
+  const invVehicle = d => [d.vehMake, d.vehModel].map(x=>str(x).trim()).filter(Boolean).join(' - ');
+  const hasVehicle = d => !!(str(d.vehReg).trim() || str(d.vehMake).trim() || str(d.vehModel).trim());
+  const snapshot = () => JSON.stringify(E.collect(true));
+  const isDirty = () => snapshot() !== baseline;
+  const confirmDiscard = () => !isDirty() || confirm('The invoice you are working on has unsaved changes. Discard them?');
+  const pill = st => `<span class="tag ${st.toLowerCase()}">${STATUS_NAME[st]}</span>`;
+
+  function folderIdFor(name, taken){
+    const base = str(name).normalize('NFC').replace(/['’]/g,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,40) || 'Customer';
+    const used = new Set(taken.map(c => str(c.folderId).toLowerCase()));
+    let n = 1, id;
+    do{ id = base + '_' + String(n++).padStart(3,'0'); } while(used.has(id.toLowerCase()));
+    return id;
+  }
+  const vehicleFrom = (v, id) => ({id: id || uid(), reg: normReg(v.vehReg), make: str(v.vehMake).trim(), model: str(v.vehModel).trim(), km: str(v.vehKm).trim()});
+  function findVehicle(c, d){
+    const reg = normReg(d.vehReg);
+    if(reg) return c.vehicles.find(v => normReg(v.reg) === reg);
+    return c.vehicles.find(v => norm(v.make) === norm(d.vehMake) && norm(v.model) === norm(d.vehModel));
+  }
+  const contactConflict = (c, d) =>
+    !!((normPhone(c.phone) && normPhone(d.custPhone) && normPhone(c.phone) !== normPhone(d.custPhone)) ||
+       (norm(c.email) && norm(d.custEmail) && norm(c.email) !== norm(d.custEmail)));
+
+  function newCustomer(d, taken, id, time){
+    return {id: id || uid(), folderId: folderIdFor(d.custName, taken), name: str(d.custName).trim(), email: str(d.custEmail).trim(),
+            phone: str(d.custPhone).trim(), addr: str(d.custAddr), vehicles: [], createdAt: time || now(), updatedAt: time || now(), deletedAt: null};
+  }
+
+  async function write(ops){
+    try{ await S.write(ops); return true; }
+    catch(e){ alert('Could not save in this browser (storage may be full or blocked). Download a backup or use Export JSON so nothing is lost.\n\n' + (e && e.message || '')); return false; }
+  }
+
+  /* ---------- a small multiple-choice dialog ---------- */
+  function ask(title, body, choices){
+    return new Promise(resolve => {
+      const dlg = $('#askDialog');
+      dlg.innerHTML = `<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="dlg-actions">
+        ${choices.map((c,i)=>`<button class="btn ${c.primary?'primary':''}" data-i="${i}">${esc(c.label)}</button>`).join('')}
+        <button class="btn" data-i="-1">Cancel</button></div>`;
+      const done = v => { dlg.onclick = dlg.oncancel = null; dlg.close(); resolve(v); };
+      dlg.onclick = e => { const b = e.target.closest('[data-i]'); if(b) done(b.dataset.i === '-1' ? null : choices[+b.dataset.i].value); };
+      dlg.oncancel = e => { e.preventDefault(); done(null); };
+      dlg.showModal();
+    });
+  }
+
+  /* ---------- the invoice being edited ---------- */
+  function setEditor(data, state, opts){
+    E.apply(data, opts);
+    current = Object.assign(blankCurrent(), state);
+    $('#vehKm').placeholder = '';
+    baseline = snapshot();
+    updateBanner();
+  }
+  function updateBanner(){
+    const rec = current.id && S.get('invoices', current.id);
+    $('#editBanner').hidden = !rec;
+    if(rec) $('#editBannerText').textContent = `Editing saved invoice #${rec.data.invNo || '—'}${rec.deletedAt ? ' (in the Archive)' : ''}. Save changes overwrites it.`;
+    $('#btnSave').textContent = rec ? 'Save changes' : 'Save invoice';
+  }
+  function newInvoice(kind, extra){
+    if(kind === 'blank'){
+      if(!confirm('Clear every field, item and the logo? Unsaved changes will be lost.')) return false;
+    } else if(!confirmDiscard()) return false;
+    const data = kind === 'blank' ? {} : {...E.JT_PRESET, logoDataUrl: E.JT_LOGO, ...extra};
+    setEditor(data, {}, {todayDates:true});
+    return true;
+  }
+  function openInvoice(id){
+    const rec = S.get('invoices', id);
+    if(!rec) return;
+    if(current.id !== id || !isDirty()){
+      if(current.id !== id && !confirmDiscard()) return;
+      setEditor(rec.data, {id, loadedAt: rec.updatedAt, customerId: rec.customerId, vehicleId: rec.vehicleId,
+                           declinedCustomer: rec.declinedCustomer || null, declinedVehicle: rec.declinedVehicle || null}, {keepBlankDates:true});
+    }
+    go('editor');
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- save ---------- */
+  const identityKey = d => [norm(d.custName), normPhone(d.custPhone), norm(d.custEmail)].join('|');
+  const vehicleKey = d => [normReg(d.vehReg), norm(d.vehMake), norm(d.vehModel)].join('|');
+
+  // works out which customer and vehicle this invoice belongs to; null means the user cancelled
+  async function resolveCustomer(data, record){
+    const out = {customer:null, customerId:null, vehicleId:null, declinedCustomer:null, declinedVehicle:null};
+    const name = norm(data.custName);
+    const identified = !!(name || normPhone(data.custPhone) || norm(data.custEmail));
+    const prev = current.customerId ? S.get('customers', current.customerId) : null;
+    const active = prev && !prev.deletedAt ? prev : null;
+    let customer = null, isNew = false;
+
+    if(prev && (record || !prev.deletedAt) && norm(prev.name) === name && (name || !contactConflict(prev, data))) customer = prev;
+    else if(identified){
+      if(current.declinedCustomer === identityKey(data)){ out.declinedCustomer = current.declinedCustomer; return out; }
+      const same = name ? customers().filter(c => norm(c.name) === name)
+                        : customers().filter(c => !norm(c.name) && !contactConflict(c, data) &&
+                              ((normPhone(data.custPhone) && normPhone(c.phone) === normPhone(data.custPhone)) ||
+                               (norm(data.custEmail) && norm(c.email) === norm(data.custEmail))));
+      if(same.length === 1 && !contactConflict(same[0], data) && !active) customer = S.get('customers', same[0].id);
+      else {
+        const who = str(data.custName).trim() || str(data.custPhone).trim() || str(data.custEmail).trim();
+        const choices = same.map(c => ({label:`Same person: ${c.folderId}${c.phone ? ' ('+c.phone+')' : ''}`, value:c.id}));
+        if(active && !same.some(c => c.id === active.id)) choices.push({label:`Keep under ${custLabel(active)}`, value:active.id});
+        choices.push({label: same.length ? 'No, save as a new customer' : 'Save as a new customer', value:'new', primary:true});
+        choices.push({label:'Save the invoice only', value:'skip'});
+        const answer = await ask(same.length ? 'Is this an existing customer?' : 'Save this customer?',
+          same.length ? `There is already a customer called “${who}”.` : `“${who}” is not in your customer list yet.`, choices);
+        if(answer === null) return null;
+        if(answer === 'skip'){ out.declinedCustomer = identityKey(data); return out; }
+        if(answer === 'new'){ customer = newCustomer(data, S.all('customers')); isNew = true; }
+        else customer = S.get('customers', answer);
+      }
+    }
+    if(!customer) return out;
+    out.customerId = customer.id;
+
+    let changed = false;
+    if(hasVehicle(data)){
+      const match = !isNew && findVehicle(customer, data);
+      if(isNew){ const v = vehicleFrom(data); customer.vehicles.push(v); out.vehicleId = v.id; }
+      else if(match){
+        out.vehicleId = match.id;
+        const km = str(data.vehKm).trim();
+        if(!record && km && match.km !== km){ match.km = km; changed = true; } // last known odometer reading
+      } else if(current.declinedVehicle === vehicleKey(data)) out.declinedVehicle = current.declinedVehicle;
+      else {
+        const label = [normReg(data.vehReg), invVehicle(data)].filter(Boolean).join(' · ');
+        const answer = await ask('Add this vehicle?', `${label} is not on ${custLabel(customer)}’s profile yet.`,
+          [{label:'Add to their profile', value:'yes', primary:true}, {label:'Save the invoice only', value:'no'}]);
+        if(answer === null) return null;
+        if(answer === 'yes'){ const v = vehicleFrom(data); customer.vehicles.push(v); out.vehicleId = v.id; changed = true; }
+        else out.declinedVehicle = vehicleKey(data);
+      }
+    }
+    if(isNew || changed){ customer.updatedAt = now(); out.customer = customer; }
+    return out;
+  }
+
+  async function save(){
+    if(saving) return;
+    saving = true;
+    try{
+      const data = E.collect(true);
+      const record = current.id ? S.get('invoices', current.id) : null;
+      if(record && record.updatedAt !== current.loadedAt &&
+         !confirm('This invoice was changed elsewhere (another tab or a backup import) since you opened it. Save over those changes?')) return;
+      if(record && record.deletedAt && !confirm('This invoice is in the Archive. Save your changes and restore it?')) return;
+      if(norm(data.invNo) && invoices().some(i => i.id !== current.id && norm(i.data.invNo) === norm(data.invNo)) &&
+         !confirm(`Another saved invoice already uses #${data.invNo}. Save anyway?`)) return;
+
+      const link = await resolveCustomer(data, record);
+      if(!link) return;
+      const time = now();
+      const next = {id: record ? record.id : uid(), customerId: link.customerId, vehicleId: link.vehicleId, data,
+                    createdAt: record ? record.createdAt : time, updatedAt: time, deletedAt: null};
+      if(link.declinedCustomer) next.declinedCustomer = link.declinedCustomer;
+      if(link.declinedVehicle) next.declinedVehicle = link.declinedVehicle;
+      const ops = [{store:'invoices', put:next}];
+      if(link.customer) ops.push({store:'customers', put:link.customer});
+      if(!await write(ops)) return;
+      current = {id: next.id, loadedAt: time, customerId: next.customerId, vehicleId: next.vehicleId,
+                 declinedCustomer: link.declinedCustomer, declinedVehicle: link.declinedVehicle};
+      baseline = snapshot();
+      updateBanner();
+      toast(record ? 'Invoice updated' : 'Invoice saved');
+      try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
+    } finally { saving = false; }
+  }
+
+  /* ---------- customer and vehicle autofill ---------- */
+  function linkedCustomer(){
+    const name = norm(f.custName.value);
+    const picked = current.customerId ? S.get('customers', current.customerId) : null;
+    if(picked && !picked.deletedAt && norm(picked.name) === name) return picked;
+    if(!name) return null;
+    const d = {custPhone: f.custPhone.value, custEmail: f.custEmail.value};
+    const same = customers().filter(c => norm(c.name) === name && !contactConflict(c, d));
+    return same.length === 1 ? same[0] : null;
+  }
+  function fillCustomer(c){
+    if(current.customerId && current.customerId !== c.id && current.vehicleId){
+      ['vehReg','vehMake','vehModel','vehKm'].forEach(k => f[k].value = '');
+      $('#vehKm').placeholder = '';
+    }
+    f.custName.value = c.name; f.custEmail.value = c.email; f.custPhone.value = c.phone; f.custAddr.value = c.addr;
+    current.customerId = c.id; current.vehicleId = null; current.declinedCustomer = null;
+  }
+  E.attachSuggest($('#custName'), $('#nameSuggest'), value => {
+    const q = norm(value), digits = normPhone(value);
+    if(!q) return [];
+    return customers()
+      .filter(c => norm(c.name).includes(q) || norm(c.email).includes(q) || (digits.length >= 3 && normPhone(c.phone).includes(digits)))
+      .sort((a,b) => (norm(b.name).startsWith(q) - norm(a.name).startsWith(q)) || custLabel(a).localeCompare(custLabel(b)))
+      .slice(0,8)
+      .map(c => ({
+        title: custLabel(c),
+        sub: [c.phone, c.email, c.vehicles.map(v => [v.reg, vehicleName(v)].filter(Boolean).join(' ')).join(', '), c.folderId].filter(Boolean).join(' · '),
+        auto: false,
+        pick: () => fillCustomer(c)
+      }));
+  });
+  function vehicleItems(value, browsing){
+    const c = linkedCustomer();
+    if(!c) return [];
+    const q = browsing ? '' : norm(value);
+    return c.vehicles
+      .filter(v => !q || norm([v.reg, v.make, v.model].join(' ')).includes(q))
+      .map(v => ({
+        title: v.reg || vehicleName(v) || '(vehicle)',
+        sub: [v.reg ? vehicleName(v) : '', v.km ? 'last ' + v.km + ' km' : ''].filter(Boolean).join(' · ') || 'Saved vehicle',
+        auto: false,
+        pick: () => {
+          f.vehReg.value = v.reg; f.vehMake.value = v.make; f.vehModel.value = v.model; f.vehKm.value = '';
+          $('#vehKm').placeholder = v.km ? 'Last: ' + v.km : '';
+          current.customerId = c.id; current.vehicleId = v.id; current.declinedVehicle = null;
+        }
+      }));
+  }
+  E.attachSuggest(f.vehReg, $('#regSuggest'), vehicleItems, {onFocus:true});
+  E.attachSuggest(f.vehMake, $('#makeSuggest'), (value, browsing) =>
+    [...vehicleItems(value, browsing), ...(browsing && value ? [] : E.makeMatches(value))], {onFocus:true, vehicles:true});
+
+  /* ---------- views ---------- */
+  function go(name){
+    view = name;
+    $$('.view').forEach(v => v.hidden = v.id !== 'view-' + name);
+    $$('.nav-btn[data-view]').forEach(b => b.dataset.view === name ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+    $$('.editor-only').forEach(el => el.hidden = name !== 'editor');
+    closeDrawer();
+    render();
+    if(name === 'editor') E.render();
+  }
+  function render(){
+    if(view === 'manager') renderManager();
+    if(view === 'customers') renderCustomers();
+    if(view === 'archive') renderArchive();
+    renderDrawer();
+    updateBanner();
+    const n = S.all('invoices').filter(i=>i.deletedAt).length + S.all('customers').filter(c=>c.deletedAt).length;
+    $('#archiveCount').textContent = n ? ` (${n})` : '';
+    const last = S.get('meta','lastBackup');
+    $('#lastBackup').textContent = last ? 'Last backup: ' + new Date(last.value).toLocaleDateString('en-NZ') : 'No backup downloaded yet';
+  }
+
+  function searchText(parts, phone){
+    return {text: norm(parts.filter(Boolean).join(' ')), phone: normPhone(phone)};
+  }
+  function matches(hay, query){
+    const q = norm(query);
+    if(!q) return true;
+    const digits = normPhone(q);
+    if(/^[\d\s()+-]+$/.test(q) && digits.length >= 3 && hay.phone.includes(digits)) return true;
+    return q.split(' ').every(w => hay.text.includes(w));
+  }
+
+  /* ---------- invoice manager ---------- */
+  function filteredInvoices(){
+    const q = $('#mSearch').value, status = $('#mStatus').value, mode = $('#mAmountMode').value;
+    const a = parseFloat($('#mMin').value), b = parseFloat($('#mMax').value);
+    const from = $('#mFrom').value, to = $('#mTo').value;
+    return invoices().map(r => ({r, total: Math.round(E.totalOf(r.data)*100)/100, status: E.statusOf(r.data)})).filter(x => {
+      const d = x.r.data, c = x.r.customerId && S.get('customers', x.r.customerId);
+      if(!matches(searchText([d.invNo, d.custName, d.custEmail, d.custPhone, d.custAddr, d.vehReg, d.vehMake, d.vehModel, c && c.folderId], d.custPhone), q)) return false;
+      if(status !== 'all' && x.status !== status) return false;
+      if(mode === 'between'){
+        const lo = Math.min(isNaN(a)?-Infinity:a, isNaN(b)?Infinity:b), hi = Math.max(isNaN(a)?-Infinity:a, isNaN(b)?Infinity:b);
+        if(x.total < lo || x.total > hi) return false;
+      }
+      if(mode === 'above' && !isNaN(a) && !(x.total > a)) return false;
+      if(mode === 'below' && !isNaN(b) && !(x.total < b)) return false;
+      if((from || to) && !d.invDate) return false;
+      if(from && d.invDate < from) return false;
+      if(to && d.invDate > to) return false;
+      return true;
+    });
+  }
+  const SORTERS = {
+    number: x => str(x.r.data.invNo), date: x => str(x.r.data.invDate) + str(x.r.createdAt),
+    customer: x => norm(x.r.data.custName), vehicle: x => norm(invVehicle(x.r.data) + ' ' + str(x.r.data.vehReg)),
+    status: x => x.status, total: x => x.total
+  };
+  function renderManager(){
+    const list = filteredInvoices();
+    const value = SORTERS[sort.key];
+    list.sort((p,q) => {
+      const a = value(p), b = value(q);
+      return sort.dir * (typeof a === 'number' ? a - b : a.localeCompare(b, undefined, {numeric:true}));
+    });
+    ['PAID','DUE','OVERDUE'].forEach(s => {
+      const group = list.filter(x => x.status === s);
+      $('#sum' + s).textContent = money(group.reduce((t,x) => t + x.total, 0));
+      $('#num' + s).textContent = group.length + (group.length === 1 ? ' invoice' : ' invoices');
+    });
+    $$('#mTable th[data-sort]').forEach(th => th.setAttribute('aria-sort', th.dataset.sort !== sort.key ? 'none' : sort.dir > 0 ? 'ascending' : 'descending'));
+    const key = sort.key + ':' + sort.dir;
+    $('#mSort').value = [...$('#mSort').options].some(o => o.value === key) ? key : '';
+    $('#mRows').innerHTML = list.map(({r,total,status}) => `
+      <tr data-act="show-invoice" data-id="${esc(r.id)}" tabindex="0" class="${drawer && drawer.id === r.id ? 'selected' : ''}">
+        <td><strong>${esc(r.data.invNo || '—')}</strong></td>
+        <td>${esc(formatDate(r.data.invDate) || '—')}</td>
+        <td>${esc(r.data.custName || 'No customer')}</td>
+        <td>${esc([r.data.vehReg, invVehicle(r.data)].filter(Boolean).join(' · ') || '—')}</td>
+        <td>${pill(status)}</td>
+        <td class="r">${money(total)}</td>
+      </tr>`).join('');
+    const total = invoices().length;
+    $('#mEmpty').hidden = list.length > 0;
+    $('#mEmpty').textContent = total ? 'No invoices match these filters.' : 'No saved invoices yet. Fill one in under New Invoice and press “Save invoice”.';
+    $('#mCount').textContent = `Showing ${list.length} of ${total}`;
+  }
+  function showAmountInputs(){
+    const mode = $('#mAmountMode').value;
+    $('#mMinWrap').hidden = !(mode === 'between' || mode === 'above');
+    $('#mMaxWrap').hidden = !(mode === 'between' || mode === 'below');
+  }
+  function applyPreset(){
+    const p = $('#mPreset').value;
+    if(p === 'custom') return;
+    const d = new Date(), iso = x => x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
+    let from = '', to = '';
+    if(p === 'month'){ from = iso(new Date(d.getFullYear(), d.getMonth(), 1)); to = iso(new Date(d.getFullYear(), d.getMonth()+1, 0)); }
+    if(p === 'quarter'){
+      const start = new Date(d.getFullYear(), d.getMonth()-3, 1);
+      const lastDay = new Date(start.getFullYear(), start.getMonth()+1, 0).getDate();
+      start.setDate(Math.min(d.getDate(), lastDay));
+      from = iso(start); to = iso(d);
+    }
+    if(p === 'year'){ from = d.getFullYear() + '-01-01'; to = d.getFullYear() + '-12-31'; }
+    $('#mFrom').value = from; $('#mTo').value = to;
+  }
+
+  /* ---------- customers ---------- */
+  function customerHistory(id){
+    return invoices().filter(i => i.customerId === id)
+      .sort((a,b) => (str(b.data.invDate)+b.createdAt).localeCompare(str(a.data.invDate)+a.createdAt));
+  }
+  function renderCustomers(){
+    const q = $('#cSearch').value;
+    const list = customers().filter(c => matches(searchText([c.name, c.email, c.phone, c.folderId, ...c.vehicles.map(v => [v.make, v.model, v.reg].join(' '))], c.phone), q))
+      .sort((a,b) => custLabel(a).localeCompare(custLabel(b)));
+    $('#cRows').innerHTML = list.map(c => {
+      const history = customerHistory(c.id);
+      const owing = history.filter(i => E.statusOf(i.data) !== 'PAID').reduce((t,i) => t + E.totalOf(i.data), 0);
+      return `<li data-act="show-customer" data-id="${esc(c.id)}" tabindex="0">
+        <div class="meta"><strong>${esc(custLabel(c))}</strong>
+          <span>${esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No contact details')}</span>
+          <span>${esc(c.vehicles.map(v => [v.reg, vehicleName(v)].filter(Boolean).join(' ')).join(', ') || 'No vehicles')}</span></div>
+        <div class="side"><span>${history.length} invoice${history.length === 1 ? '' : 's'}</span>${owing ? `<strong class="owing">${money(owing)} owing</strong>` : ''}</div>
+      </li>`;
+    }).join('');
+    $('#cEmpty').hidden = list.length > 0;
+    $('#cEmpty').textContent = customers().length ? 'No customers match that search.' : 'No customers yet.';
+  }
+
+  function vehicleRow(v){
+    const row = document.createElement('div');
+    row.className = 'veh-row';
+    row.dataset.id = v.id || '';
+    const sid = 'sg' + uid();
+    row.innerHTML = `
+      <div class="field"><label>Registration<input data-v="reg" /></label></div>
+      <div class="field suggest-wrap"><label>Make<input data-v="make" autocomplete="off" /></label><ul class="suggest" id="${sid}" role="listbox" hidden></ul></div>
+      <div class="field"><label>Model<input data-v="model" /></label></div>
+      <div class="field"><label>Kilometres<input data-v="km" /></label></div>
+      <button type="button" class="icon-btn del" title="Remove vehicle" aria-label="Remove vehicle">✕</button>`;
+    row.querySelectorAll('input').forEach(i => i.value = v[i.dataset.v] || '');
+    E.attachSuggest(row.querySelector('[data-v=make]'), row.querySelector('ul'), E.makeMatches);
+    row.querySelector('.del').addEventListener('click', () => {
+      const filled = [...row.querySelectorAll('input')].some(i => i.value.trim());
+      if(!filled || confirm('Remove this vehicle from the customer? Saved invoices keep their own copy of it.')) row.remove();
+    });
+    return row;
+  }
+  function editCustomer(id){
+    const existing = id ? S.get('customers', id) : null;
+    const dlg = $('#custDialog'), form = $('#custForm');
+    $('#custTitle').textContent = existing ? 'Edit customer' : 'Add customer';
+    $('#custFolder').textContent = existing ? 'Customer ID: ' + existing.folderId : 'Every field is optional.';
+    form.elements.cfName.value = existing ? existing.name : '';
+    form.elements.cfEmail.value = existing ? existing.email : '';
+    form.elements.cfPhone.value = existing ? existing.phone : '';
+    form.elements.cfAddr.value = existing ? existing.addr : '';
+    const wrap = $('#custVehicles'); wrap.innerHTML = '';
+    (existing && existing.vehicles.length ? existing.vehicles : [{}]).forEach(v => wrap.appendChild(vehicleRow(v)));
+    $('#btnAddVehicle').onclick = () => { const r = vehicleRow({}); wrap.appendChild(r); r.querySelector('input').focus(); };
+    $('#btnCustCancel').onclick = () => dlg.close();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const d = {custName: form.elements.cfName.value, custEmail: form.elements.cfEmail.value, custPhone: form.elements.cfPhone.value, custAddr: form.elements.cfAddr.value};
+      if(!existing && norm(d.custName)){
+        const twin = customers().find(c => norm(c.name) === norm(d.custName));
+        if(twin && !confirm(`There is already a customer called “${twin.name}” (${twin.folderId}). Add another one?`)) return;
+      }
+      const c = existing || newCustomer(d, S.all('customers'));
+      Object.assign(c, {name: d.custName.trim(), email: d.custEmail.trim(), phone: d.custPhone.trim(), addr: d.custAddr, updatedAt: now()});
+      c.vehicles = [...wrap.children].map(row => {
+        const v = {}; row.querySelectorAll('input').forEach(i => v[i.dataset.v] = i.value.trim());
+        return {id: row.dataset.id || uid(), reg: normReg(v.reg), make: v.make, model: v.model, km: v.km};
+      }).filter(v => v.reg || v.make || v.model || v.km);
+      if(!await write([{store:'customers', put:c}])) return;
+      dlg.close();
+      drawer = {type:'customer', id:c.id};
+      render();
+      toast(existing ? 'Customer updated. Old invoices are unchanged.' : 'Customer added');
+    };
+    dlg.showModal();
+  }
+
+  /* ---------- side panel ---------- */
+  function openDrawer(type, id){ drawer = {type, id}; render(); $('#drawerClose').focus({preventScroll:true}); }
+  function showDrawer(on){ $('#drawer').hidden = !on; document.body.classList.toggle('has-drawer', on); }
+  function closeDrawer(){ drawer = null; showDrawer(false); $$('#mRows tr.selected').forEach(r => r.classList.remove('selected')); }
+  const row = (k, v) => `<div class="k">${esc(k)}</div><div>${v}</div>`;
+  function renderDrawer(){
+    const item = drawer && S.get(drawer.type === 'invoice' ? 'invoices' : 'customers', drawer.id);
+    if(!item || item.deletedAt){ showDrawer(false); return; }
+    let title, html;
+    if(drawer.type === 'invoice'){
+      const d = item.data, status = E.statusOf(d);
+      title = 'Invoice #' + (d.invNo || '—');
+      html = `<div class="kv2">
+          ${row('Customer', esc(d.custName || '—'))}
+          ${row('Phone', esc(d.custPhone || '—'))}
+          ${row('Vehicle', esc(invVehicle(d) || '—'))}
+          ${row('Registration', esc(d.vehReg || '—'))}
+          ${row('Invoice date', esc(formatDate(d.invDate) || '—'))}
+          ${row('Due date', esc(formatDate(d.dueDate) || '—'))}
+          ${row('Total', '<strong>' + money(E.totalOf(d)) + '</strong>')}
+          ${row('Status', pill(status))}
+        </div>
+        <div class="field"><label for="drawerStatus">Change status</label>
+          <select id="drawerStatus" data-id="${esc(item.id)}">${Object.entries(STATUS_NAME).map(([k,v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="drawer-actions">
+          <button class="btn primary" data-act="paid" data-id="${esc(item.id)}" ${status === 'PAID' ? 'disabled' : ''}>Mark as Paid</button>
+          <button class="btn" data-act="open-invoice" data-id="${esc(item.id)}">Open / Edit</button>
+          <button class="btn" data-act="dup-invoice" data-id="${esc(item.id)}">Duplicate Invoice</button>
+          <button class="btn ghost-danger" data-act="archive-invoice" data-id="${esc(item.id)}">Delete</button>
+        </div>`;
+    } else {
+      const c = item, history = customerHistory(c.id);
+      title = custLabel(c);
+      html = `<div class="kv2">
+          ${row('Customer ID', esc(c.folderId))}
+          ${row('Phone', esc(c.phone || '—'))}
+          ${row('Email', esc(c.email || '—'))}
+          ${row('Address', `<span class="pre">${esc(c.addr || '—')}</span>`)}
+        </div>
+        <h3>Vehicles</h3>
+        ${c.vehicles.length ? '<ul class="mini">' + c.vehicles.map(v => `<li><strong>${esc(v.reg || '(no rego)')}</strong> ${esc(vehicleName(v))}${v.km ? ` <span class="hint">${esc(v.km)} km</span>` : ''}</li>`).join('') + '</ul>' : '<p class="empty">No vehicles saved.</p>'}
+        <div class="drawer-actions">
+          <button class="btn primary" data-act="new-for" data-id="${esc(c.id)}">New invoice</button>
+          <button class="btn" data-act="edit-customer" data-id="${esc(c.id)}">Edit customer</button>
+          <button class="btn ghost-danger" data-act="archive-customer" data-id="${esc(c.id)}">Delete</button>
+        </div>
+        <h3>Invoice history (${history.length})</h3>
+        ${history.length ? '<ul class="mini history">' + history.map(i => `<li>
+            <button class="linklike" data-act="open-invoice" data-id="${esc(i.id)}" title="Open / edit">#${esc(i.data.invNo || '—')}</button>
+            <span>${esc(formatDate(i.data.invDate))}</span>${pill(E.statusOf(i.data))}<strong>${money(E.totalOf(i.data))}</strong></li>`).join('') + '</ul>' : '<p class="empty">No invoices yet.</p>'}`;
+    }
+    $('#drawerTitle').textContent = title;
+    $('#drawerBody').innerHTML = html;
+    showDrawer(true);
+  }
+
+  /* ---------- status, duplicate, archive ---------- */
+  async function setStatus(id, status){
+    const rec = S.get('invoices', id);
+    if(!rec) return;
+    const dirty = current.id === id && isDirty();
+    const stale = current.id === id && rec.updatedAt !== current.loadedAt;
+    rec.data.status = status; rec.updatedAt = now();
+    if(!await write([{store:'invoices', put:rec}])) return;
+    if(current.id === id){
+      f.status.value = status;
+      if(!stale) current.loadedAt = rec.updatedAt;
+      if(dirty){ const b = JSON.parse(baseline); b.status = status; baseline = JSON.stringify(b); }
+      else baseline = snapshot();
+    }
+    render();
+    toast(status !== 'PAID' && E.statusOf(rec.data) === 'OVERDUE' && status === 'DUE'
+      ? 'Saved as Due, but it still shows Overdue because the due date has passed' : 'Marked as ' + STATUS_NAME[status]);
+  }
+  function freshNumber(){
+    const used = new Set(S.all('invoices').map(i => norm(i.data.invNo)));
+    let n = parseInt(E.invoiceStamp(), 36);
+    while(used.has(n.toString(36))) n++;
+    return n.toString(36).toUpperCase();
+  }
+  async function duplicate(id){
+    const source = S.get('invoices', id);
+    if(!source || !confirmDiscard()) return;
+    const time = now();
+    const data = {...source.data, invNo: freshNumber(), invDate: todayISO(), dueDate: todayISO(), status:'DUE', vehKm:''};
+    const next = {...source, id: uid(), data, createdAt: time, updatedAt: time, deletedAt: null};
+    delete next.archivedWith;
+    if(!await write([{store:'invoices', put:next}])) return;
+    baseline = snapshot(); // already agreed to discard
+    openInvoice(next.id);
+    toast('Duplicated as #' + data.invNo);
+  }
+  async function archiveInvoice(id){
+    const rec = S.get('invoices', id);
+    if(!rec || !confirm(`Delete invoice #${rec.data.invNo || '—'}? It moves to the Archive, where you can restore it.`)) return;
+    rec.deletedAt = rec.updatedAt = now();
+    if(!await write([{store:'invoices', put:rec}])) return;
+    if(current.id === id){
+      if(isDirty()) current.loadedAt = rec.updatedAt;
+      else setEditor({}, {}, {todayDates:true});
+    }
+    closeDrawer(); render(); toast('Moved to the Archive');
+  }
+  async function archiveCustomer(id){
+    const c = S.get('customers', id);
+    if(!c) return;
+    const history = customerHistory(id);
+    const choices = [{label: history.length ? 'Delete customer, keep invoices' : 'Delete customer', value:'only', primary:true}];
+    if(history.length) choices.push({label:`Delete customer and ${history.length} invoice${history.length === 1 ? '' : 's'}`, value:'all'});
+    const answer = await ask(`Delete ${custLabel(c)}?`, 'This moves to the Archive, where you can restore it.', choices);
+    if(!answer) return;
+    const time = now();
+    c.deletedAt = c.updatedAt = time;
+    const ops = [{store:'customers', put:c}];
+    if(answer === 'all') history.forEach(i => ops.push({store:'invoices', put:{...i, deletedAt:time, updatedAt:time, archivedWith:id}}));
+    if(!await write(ops)) return;
+    closeDrawer(); render(); toast('Moved to the Archive');
+  }
+  async function restore(type, id){
+    const store = type === 'invoice' ? 'invoices' : 'customers';
+    const item = S.get(store, id);
+    if(!item) return;
+    const time = now();
+    item.deletedAt = null; item.updatedAt = time; delete item.archivedWith;
+    const ops = [{store, put:item}];
+    if(type === 'customer'){
+      const together = S.all('invoices').filter(i => i.deletedAt && i.archivedWith === id);
+      if(together.length && confirm(`Also restore the ${together.length} invoice(s) deleted along with this customer?`))
+        together.forEach(i => { const c = {...i, deletedAt:null, updatedAt:time}; delete c.archivedWith; ops.push({store:'invoices', put:c}); });
+    }
+    if(!await write(ops)) return;
+    render(); toast('Restored');
+  }
+  async function purge(type, id){
+    const store = type === 'invoice' ? 'invoices' : 'customers';
+    const item = S.get(store, id);
+    if(!item) return;
+    const label = type === 'invoice' ? 'invoice #' + (item.data.invNo || '—') : 'customer ' + custLabel(item);
+    if(!confirm(`Permanently delete ${label}? This cannot be undone.`)) return;
+    const ops = [{store, del:id}];
+    if(type === 'customer') S.all('invoices').filter(i => i.customerId === id)
+      .forEach(i => ops.push({store:'invoices', put:{...i, customerId:null, vehicleId:null, updatedAt:now()}}));
+    if(!await write(ops)) return;
+    if(current.id === id) current = blankCurrent();
+    render(); toast('Permanently deleted');
+  }
+  function renderArchive(){
+    const item = (type, id, title, sub) => `<li><div class="meta"><strong>${esc(title)}</strong><span>${esc(sub)}</span></div>
+      <button class="btn small" data-act="restore" data-type="${type}" data-id="${esc(id)}">Restore</button>
+      <button class="btn small ghost-danger" data-act="purge" data-type="${type}" data-id="${esc(id)}">Delete permanently</button></li>`;
+    const when = x => 'deleted ' + new Date(x.deletedAt).toLocaleString('en-NZ');
+    const inv = S.all('invoices').filter(i => i.deletedAt).sort((a,b) => b.deletedAt.localeCompare(a.deletedAt));
+    const cust = S.all('customers').filter(c => c.deletedAt).sort((a,b) => b.deletedAt.localeCompare(a.deletedAt));
+    $('#aInvoices').innerHTML = inv.map(i => item('invoice', i.id, `#${i.data.invNo || '—'} · ${i.data.custName || 'No customer'}`,
+      `${formatDate(i.data.invDate)} · ${money(E.totalOf(i.data))} · ${when(i)}`)).join('') || '<li class="empty">No deleted invoices.</li>';
+    $('#aCustomers').innerHTML = cust.map(c => item('customer', c.id, custLabel(c), `${c.folderId} · ${when(c)}`)).join('') || '<li class="empty">No deleted customers.</li>';
+  }
+
+  /* ---------- making records safe to use (imports and old data) ---------- */
+  function cleanData(raw){
+    const d = E.splitVehicle({...(raw || {})});
+    delete d._record; delete d.vehName;
+    E.TEXT_FIELDS.forEach(k => d[k] = str(d[k]));
+    d.items = (Array.isArray(d.items) ? d.items : []).filter(x => x && typeof x === 'object')
+      .map(x => ({...x, item:str(x.item), desc:str(x.desc), qty:str(x.qty), unit:str(x.unit), disc:str(x.disc)}));
+    d.gstOn = !!d.gstOn;
+    d.gstRate = isNaN(parseFloat(d.gstRate)) ? 15 : parseFloat(d.gstRate);
+    const logo = str(d.logoDataUrl);
+    d.logoDataUrl = logo === E.JT_LOGO ? E.LOGO_TOKEN : (logo === E.LOGO_TOKEN || logo.startsWith('data:image/')) ? logo : '';
+    return d;
+  }
+  function cleanCustomer(c){
+    const out = {...c, id:str(c.id), folderId:str(c.folderId), name:str(c.name), email:str(c.email), phone:str(c.phone), addr:str(c.addr),
+      createdAt:str(c.createdAt) || now(), updatedAt:str(c.updatedAt) || now(), deletedAt: c.deletedAt ? str(c.deletedAt) : null};
+    out.vehicles = (Array.isArray(c.vehicles) ? c.vehicles : []).filter(Boolean)
+      .map(v => ({...v, id:str(v.id) || uid(), reg:str(v.reg), make:str(v.make), model:str(v.model), km:str(v.km)}));
+    return out;
+  }
+  function cleanInvoice(r, data){
+    return {...r, id:str(r.id), customerId: r.customerId ? str(r.customerId) : null, vehicleId: r.vehicleId ? str(r.vehicleId) : null, data: cleanData(data),
+      createdAt:str(r.createdAt) || now(), updatedAt:str(r.updatedAt) || now(), deletedAt: r.deletedAt ? str(r.deletedAt) : null};
+  }
+
+  // turns the old "Saved invoices" list into invoice, customer and vehicle records
+  function fromOldList(entries){
+    const out = {customers:[], invoices:[]};
+    const known = () => [...out.customers, ...S.all('customers')];
+    [...entries].filter(e => e && e.data).sort((a,b) => str(a.savedAt).localeCompare(str(b.savedAt))).forEach(e => {
+      const data = cleanData(e.data), time = str(e.savedAt) || now();
+      let c = null, vehicleId = null;
+      if(norm(data.custName) || normPhone(data.custPhone) || norm(data.custEmail)){
+        c = known().find(x => !x.deletedAt && norm(x.name) === norm(data.custName) && !contactConflict(x, data));
+        if(c && !out.customers.includes(c)){ c = cleanCustomer(JSON.parse(JSON.stringify(c))); out.customers.push(c); }
+        if(!c){ c = newCustomer(data, known(), 'cust-old-' + identityKey(data), time); out.customers.push(c); }
+        if(hasVehicle(data)){
+          let v = findVehicle(c, data);
+          if(!v){ v = vehicleFrom(data, 'veh-old-' + vehicleKey(data)); c.vehicles.push(v); }
+          else if(data.vehKm) v.km = data.vehKm;
+          vehicleId = v.id;
+        }
+      }
+      out.invoices.push({id:'old-' + str(e.id), customerId: c ? c.id : null, vehicleId, data, createdAt:time, updatedAt:time, deletedAt:null});
+    });
+    return out;
+  }
+
+  /* ---------- backup ---------- */
+  const fileSafe = s => str(s).replace(/[^\p{L}\p{M}\p{N} ._-]+/gu,'').trim().replace(/\s+/g,'-').replace(/^\.+/,'').slice(0,40);
+  // Windows will not create files with these names
+  const winSafe = s => /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s) ? s + '_' : s;
+  function buildBackup(){
+    const cust = S.all('customers'), inv = S.all('invoices');
+    const byId = new Map(cust.map(c => [c.id, c]));
+    const used = new Set();
+    const json = o => JSON.stringify(o, null, 2);
+    const files = [
+      {name:'metadata.json', text: json({type:'jt-invoice-manager-backup', version:1, exportedAt:now(), customers:cust.length, invoices:inv.length})},
+      {name:'customers.json', text: json(cust)},
+      {name:'vehicles.json', text: json(cust.flatMap(c => c.vehicles.map(v => ({customerId:c.id, customerFolder:c.folderId, customerName:c.name, ...v}))))}
+    ];
+    inv.forEach(r => {
+      const {data, ...record} = r;
+      const c = byId.get(r.customerId);
+      const folder = c ? (fileSafe(c.folderId) || 'Customer') : '_no_customer';
+      const base = (r.deletedAt ? 'archive/' : '') + `invoices/${folder}/${winSafe(fileSafe(data.invNo)) || 'no-number'}`;
+      let path = base + '.json', n = 2;
+      while(used.has(path.toLowerCase())) path = base + '_' + (n++) + '.json';
+      used.add(path.toLowerCase());
+      files.push({name:path, text: json({...data, _record:record})});
+    });
+    return files;
+  }
+  async function downloadBackup(){
+    const d = new Date(), p = n => String(n).padStart(2,'0');
+    let blob;
+    try{ blob = Z.create(buildBackup()); }catch(e){ alert('Could not build the backup: ' + e.message); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `invoice-backup-${todayISO()}-${p(d.getHours())}${p(d.getMinutes())}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    await write([{store:'meta', put:{key:'lastBackup', value:now()}}]);
+    render();
+    toast('Backup downloaded');
+  }
+
+  /* ---------- import ---------- */
+  const parse = (text, name) => { try{ return JSON.parse(text); }catch(e){ throw new Error(name + ' is not valid JSON.'); } };
+  async function readBackupZip(buffer){
+    const files = await Z.read(buffer);
+    const meta = files.filter(x => /(^|\/)metadata\.json$/.test(x.name)).sort((a,b) => a.name.length - b.name.length)[0];
+    if(!meta || parse(meta.text, meta.name).type !== 'jt-invoice-manager-backup') throw new Error('This zip is not an invoice backup.');
+    const root = meta.name.slice(0, -'metadata.json'.length);
+    const list = files.find(x => x.name === root + 'customers.json');
+    if(!list) throw new Error('The backup is missing customers.json.');
+    const rawCustomers = parse(list.text, list.name);
+    if(!Array.isArray(rawCustomers)) throw new Error('customers.json is not a list.');
+    const out = {customers: rawCustomers.filter(c => c && c.id).map(cleanCustomer), invoices:[]};
+    files.filter(x => x.name.startsWith(root) && /^(archive\/)?invoices\/[^/]+\/[^/]+\.json$/.test(x.name.slice(root.length))).forEach(x => {
+      const data = parse(x.text, x.name);
+      const record = data && data._record;
+      if(!record || !record.id) throw new Error(x.name + ' is missing its record details.');
+      out.invoices.push(cleanInvoice(record, data));
+    });
+    const expected = parse(meta.text, meta.name).invoices;
+    if(typeof expected === 'number' && out.invoices.length < expected)
+      throw new Error(`The backup is incomplete: ${expected} invoices expected, ${out.invoices.length} found.`);
+    return out;
+  }
+
+  async function importFile(file){
+    try{
+      const head = new Uint8Array(await file.slice(0,2).arrayBuffer());
+      if(head[0] === 0x50 && head[1] === 0x4B) return previewImport(await readBackupZip(await file.arrayBuffer()), file.name);
+      const data = parse(await file.text(), 'That file');
+      if(data && data.type === 'invoice-backup' && Array.isArray(data.savedInvoices)) return previewImport(fromOldList(data.savedInvoices), file.name);
+      if(!data || typeof data !== 'object' || Array.isArray(data) || !E.TEXT_FIELDS.some(k => k in data) && !data.items)
+        throw new Error('That file is not an invoice or a backup.');
+      // a single invoice: open it in the maker as a new, unsaved invoice
+      if(!confirmDiscard()) return;
+      const d = {...data}; delete d._record;
+      setEditor(d, {}, {});
+      baseline = ''; // not saved yet
+      go('editor');
+      toast('Imported ' + file.name + '. Press Save invoice to keep it.');
+    }catch(e){ alert('Could not import: ' + e.message); }
+  }
+
+  // compares records regardless of the order their fields are in
+  const stable = v => Array.isArray(v) ? v.map(stable) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, stable(v[k])])) : v;
+  const same = (a,b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+  // newest copy wins; vehicles added on either side are kept
+  function plan(incoming, mode){
+    const result = {ops:[], counts:{}};
+    const taken = mode === 'merge' ? S.all('customers') : [];
+    const finalCustomers = new Map(taken.map(c => [c.id, c]));
+    if(mode === 'replace') result.ops.push({store:'customers', clear:true}, {store:'invoices', clear:true});
+    ['customers','invoices'].forEach(store => {
+      const count = result.counts[store] = {added:0, updated:0, kept:0, removed:0};
+      const have = new Map(S.all(store).map(x => [x.id, x]));
+      incoming[store].forEach(item => {
+        const old = have.get(item.id);
+        if(mode === 'replace'){
+          old ? (same(old,item) ? count.kept++ : count.updated++) : count.added++;
+          result.ops.push({store, put:item});
+          return;
+        }
+        let next = item;
+        if(old){
+          const newer = item.updatedAt > old.updatedAt ? item : old, older = newer === item ? old : item;
+          next = newer;
+          if(store === 'customers'){
+            const extra = older.vehicles.filter(v => !newer.vehicles.some(w => w.id === v.id));
+            if(extra.length) next = {...newer, vehicles:[...newer.vehicles, ...extra]};
+          }
+          if(same(next, old)){ count.kept++; return; }
+          count.updated++;
+        } else count.added++;
+        if(store === 'customers'){
+          const clash = [...finalCustomers.values()].some(c => c.id !== next.id && c.folderId.toLowerCase() === next.folderId.toLowerCase());
+          if(clash || !next.folderId) next = {...next, folderId: folderIdFor(next.name, [...finalCustomers.values()])};
+          finalCustomers.set(next.id, next);
+        }
+        result.ops.push({store, put:next});
+      });
+      if(mode === 'replace'){
+        const ids = new Set(incoming[store].map(x => x.id));
+        count.removed = [...have.keys()].filter(id => !ids.has(id)).length;
+      }
+    });
+    return result;
+  }
+  function previewImport(incoming, fileName){
+    const dlg = $('#importDialog');
+    const vehicles = incoming.customers.reduce((n,c) => n + c.vehicles.length, 0);
+    const archived = [...incoming.customers, ...incoming.invoices].filter(x => x.deletedAt).length;
+    $('#importSummary').innerHTML = `<strong>${esc(fileName)}</strong> contains ${incoming.customers.length} customer(s), ${vehicles} vehicle(s) and ${incoming.invoices.length} invoice(s), including ${archived} item(s) in the Archive.`;
+    const chosen = () => dlg.querySelector('[name=importMode]:checked').value;
+    const describe = () => {
+      const mode = chosen(), {counts} = plan(incoming, mode);
+      const line = (name, c) => `<tr><td>${name}</td><td>${c.added}</td><td>${c.updated}</td><td>${c.kept}</td><td>${c.removed}</td></tr>`;
+      $('#importPlan').innerHTML = `<table class="plan"><thead><tr><th></th><th>Added</th><th>Updated</th><th>Unchanged</th><th>Removed</th></tr></thead>
+        <tbody>${line('Customers', counts.customers)}${line('Invoices', counts.invoices)}</tbody></table>
+        <p class="hint">${mode === 'merge' ? 'Where both have the same record, the most recently edited copy wins. Vehicles from both are kept. Records you permanently deleted come back if the file still has them.'
+          : 'Everything saved on this device is replaced with the contents of the file.'}</p>`;
+    };
+    dlg.querySelector('[value=merge]').checked = true;
+    dlg.querySelectorAll('[name=importMode]').forEach(r => r.onchange = describe);
+    describe();
+    $('#btnImportCancel').onclick = () => dlg.close();
+    $('#btnImportBackupFirst').onclick = downloadBackup;
+    $('#btnImportGo').onclick = async () => {
+      const mode = chosen();
+      if(mode === 'replace' && !confirm('Replace all customers and invoices on this device with this file? This cannot be undone.')) return;
+      if(!await write(plan(incoming, mode).ops)) return;
+      dlg.close();
+      if(current.id){
+        const rec = S.get('invoices', current.id);
+        if(!rec) current = blankCurrent();
+        else if(!isDirty() && rec.updatedAt !== current.loadedAt){ current.id = null; openQuietly(rec); }
+      }
+      closeDrawer(); render();
+      toast(mode === 'merge' ? 'Backup merged' : 'Data replaced from backup');
+    };
+    dlg.showModal();
+  }
+  function openQuietly(rec){
+    setEditor(rec.data, {id:rec.id, loadedAt:rec.updatedAt, customerId:rec.customerId, vehicleId:rec.vehicleId,
+      declinedCustomer:rec.declinedCustomer || null, declinedVehicle:rec.declinedVehicle || null}, {keepBlankDates:true});
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', e => {
+    const nav = e.target.closest('.nav-btn[data-view]');
+    if(nav){ go(nav.dataset.view); return; }
+    const sortBtn = e.target.closest('#mTable th[data-sort]');
+    if(sortBtn){
+      const key = sortBtn.dataset.sort;
+      sort = {key, dir: sort.key === key ? -sort.dir : (key === 'total' || key === 'date' ? -1 : 1)};
+      renderManager(); return;
+    }
+    const el = e.target.closest('[data-act][data-id]');
+    if(!el) return;
+    const {act, id, type} = el.dataset;
+    if(act === 'show-invoice') openDrawer('invoice', id);
+    if(act === 'show-customer') openDrawer('customer', id);
+    if(act === 'open-invoice') openInvoice(id);
+    if(act === 'dup-invoice') duplicate(id);
+    if(act === 'paid') setStatus(id, 'PAID');
+    if(act === 'archive-invoice') archiveInvoice(id);
+    if(act === 'archive-customer') archiveCustomer(id);
+    if(act === 'edit-customer') editCustomer(id);
+    if(act === 'restore') restore(type, id);
+    if(act === 'purge') purge(type, id);
+    if(act === 'new-for'){
+      const c = S.get('customers', id);
+      const v = c.vehicles.length === 1 ? c.vehicles[0] : null;
+      const extra = {custName:c.name, custEmail:c.email, custPhone:c.phone, custAddr:c.addr, vehReg: v ? v.reg : '', vehMake: v ? v.make : '', vehModel: v ? v.model : ''};
+      if(!newInvoice('preset', extra)) return;
+      current.customerId = c.id; current.vehicleId = v ? v.id : null;
+      if(v && v.km) $('#vehKm').placeholder = 'Last: ' + v.km;
+      go('editor'); window.scrollTo(0,0);
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-act], li[data-act]')){ e.preventDefault(); e.target.click(); }
+    if(e.key === 'Escape' && drawer && !document.querySelector('dialog[open]')) { closeDrawer(); }
+  });
+  document.addEventListener('change', e => { if(e.target.id === 'drawerStatus') setStatus(e.target.dataset.id, e.target.value); });
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  $('#btnSave').addEventListener('click', save);
+  $('#btnBannerNew').addEventListener('click', () => newInvoice('preset'));
+  $('#btnAddCustomer').addEventListener('click', () => editCustomer(null));
+  $('#cSearch').addEventListener('input', renderCustomers);
+  ['#mSearch','#mStatus','#mMin','#mMax'].forEach(s => $(s).addEventListener('input', renderManager));
+  $('#mAmountMode').addEventListener('input', () => { showAmountInputs(); renderManager(); });
+  $('#mPreset').addEventListener('input', () => { applyPreset(); renderManager(); });
+  ['#mFrom','#mTo'].forEach(s => $(s).addEventListener('input', () => { $('#mPreset').value = 'custom'; renderManager(); }));
+  $('#mSort').addEventListener('input', () => { const [key, dir] = $('#mSort').value.split(':'); sort = {key, dir:+dir}; renderManager(); });
+  $('#btnClearFilters').addEventListener('click', () => {
+    $('#mSearch').value = ''; $('#mStatus').value = 'all'; $('#mAmountMode').value = 'any'; $('#mMin').value = ''; $('#mMax').value = '';
+    $('#mPreset').value = 'all'; applyPreset(); showAmountInputs(); renderManager();
+  });
+  $('#btnBackup').addEventListener('click', downloadBackup);
+  $('#btnRestore').addEventListener('click', () => $('#fileBackup').click());
+  $('#fileBackup').addEventListener('change', e => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if(file) importFile(file); });
+  window.addEventListener('beforeunload', e => { if(isDirty()){ e.preventDefault(); e.returnValue = ''; } });
+  // pick up changes made in another tab
+  const refresh = () => { if(!saving) render(); };
+  S.onExternalChange(refresh);
+  window.addEventListener('focus', async () => { await S.reload(); refresh(); });
+
+  window.Manager = {newInvoice, importFile, buildBackup};
+
+  /* ---------- start ---------- */
+  (async function start(){
+    $('#btnSave').disabled = true;
+    await S.init();
+    if(!S.get('meta','oldListCopied')){
+      let old = [];
+      try{ old = JSON.parse(localStorage.getItem(LEGACY_KEY)) || []; }catch(e){}
+      const found = fromOldList(Array.isArray(old) ? old : []);
+      const ops = [{store:'meta', put:{key:'oldListCopied', value:now()}}];
+      found.customers.forEach(c => ops.push({store:'customers', put:c}));
+      found.invoices.forEach(i => { if(!S.get('invoices', i.id)) ops.push({store:'invoices', put:i}); });
+      // the old list is left where it is, as a safety net
+      if(await write(ops) && found.invoices.length) toast(`Copied ${found.invoices.length} saved invoice(s) into the Invoice Manager`);
+    }
+    const warn = S.warning();
+    $('#storageWarn').textContent = warn; $('#storageWarn').hidden = !warn;
+    baseline = snapshot();
+    $('#btnSave').disabled = false;
+    render();
+    document.documentElement.dataset.ready = '1';
+  })();
 })();
 </script>
 </body>
