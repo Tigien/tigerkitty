@@ -251,7 +251,7 @@
   .inv-terms{margin-top:4mm;break-inside:avoid;page-break-inside:avoid}
   .inv-terms h3{margin:0 0 1.2mm;font-size:8.5pt;font-weight:700;color:var(--orange);letter-spacing:.4px}
   .inv-terms .body{white-space:pre-line;color:var(--muted);font-size:8pt;line-height:1.38}
-  .inv-thanks{margin-top:3mm;padding:2mm 4mm;background:var(--orange-soft);border-left:1.2mm solid var(--orange);border-radius:1.5mm;font-weight:700;color:var(--navy)}
+  .inv-thanks{margin-top:3mm;padding:2mm 4mm;background:var(--orange-soft);border-radius:1.5mm;font-weight:700;color:var(--navy)}
   .inv-foot{display:flex;justify-content:space-between;gap:6mm;margin-top:3mm;padding-top:2.5mm;border-top:1px solid var(--line);font-size:9pt;break-inside:avoid;page-break-inside:avoid}
   .inv-foot .l{color:var(--muted)}
   .inv-foot .r{color:var(--danger);font-weight:600;text-align:right}
@@ -684,6 +684,61 @@ window.JTStore = (function(){
   const listeners = [];
   const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(DB_NAME) : null;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+  const SERVER = !!window.JT_SERVER; // true when the page is served by the Cloudflare Worker
+  let rev = null, loaded = false;
+
+  async function api(method, body){
+    let res;
+    try{
+      res = await fetch('/api/data' + (method === 'GET' && rev !== null ? '?rev=' + rev : ''), {method, body,
+        headers:{'X-JT':'1', 'Content-Type':'application/json'}, redirect:'manual', cache:'no-store'});
+    }catch(e){ throw new Error('Could not reach the server. Check your internet connection.'); }
+    if(res.type === 'opaqueredirect' || res.status === 401 || res.status === 403)
+      throw new Error('You have been signed out. Open this site in a new tab, sign in, then come back and try again.');
+    if(!res.ok){
+      const err = new Error((await res.json().catch(()=>({}))).error || 'Server error ' + res.status);
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+  async function readServer(){
+    const data = await api('GET');
+    if(!data.unchanged){ fill(data); rev = data.rev; }
+    loaded = true;
+  }
+  // sends changes in pieces small enough for the server; each piece is all-or-nothing
+  async function writeServer(ops){
+    if(!loaded) throw new Error('Your records have not loaded. Reload the page first.');
+    const seen = {}; STORES.forEach(s => seen[s] = new Map(cache[s]));
+    const cleared = new Set(), pieces = [[]];
+    let size = 0;
+    ops.forEach(op => {
+      const out = {store:op.store};
+      if(op.clear){ out.clear = true; cleared.add(op.store); seen[op.store].clear(); }
+      else {
+        const id = op.put ? op.put[KEY[op.store]] : op.del;
+        const old = seen[op.store].get(id);
+        // "expect" lets the server refuse if another device changed this record first
+        if(op.store !== 'meta' && !cleared.has(op.store)) out.expect = old ? (old.updatedAt || '') : '-';
+        if(op.put){ out.id = id; out.put = op.put; seen[op.store].set(id, op.put); }
+        else { out.del = id; seen[op.store].delete(id); }
+      }
+      const length = JSON.stringify(out).length;
+      let piece = pieces[pieces.length-1];
+      if(piece.length && (piece.length >= 300 || size + length > 800000)){ pieces.push(piece = []); size = 0; }
+      piece.push(out); size += length;
+    });
+    try{
+      for(const piece of pieces) await api('POST', JSON.stringify({ops:piece}));
+    }catch(err){
+      rev = null;
+      try{ await readServer(); listeners.forEach(fn => fn()); }catch(e){}
+      if(err.status === 409) throw new Error('This was changed on another device. The latest copy has now been loaded, so please check it and try again.');
+      throw err;
+    }
+    rev = null; // fetch everything again next time
+  }
 
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 
@@ -725,7 +780,9 @@ window.JTStore = (function(){
       else if(op.put) next[op.store].set(op.put[KEY[op.store]], op.put);
       else next[op.store].delete(op.del);
     });
-    if(mode === 'idb'){
+    if(mode === 'server'){
+      await writeServer(ops);
+    } else if(mode === 'idb'){
       await new Promise((resolve, reject)=>{
         const t = db.transaction(STORES, 'readwrite');
         t.oncomplete = resolve;
@@ -744,11 +801,18 @@ window.JTStore = (function(){
   }
 
   async function reload(){
-    if(mode === 'idb') fill(await readDB());
+    if(mode === 'server'){ try{ await readServer(); }catch(e){} }
+    else if(mode === 'idb') fill(await readDB());
     else if(mode === 'local') fill(readLocal());
   }
 
   async function init(){
+    if(SERVER){
+      mode = 'server';
+      try{ await readServer(); }
+      catch(e){ warning = 'Your records could not be loaded. ' + e.message + ' Reload the page before saving anything.'; }
+      return;
+    }
     try{
       db = await openDB(); mode = 'idb';
       await reload();
@@ -1323,7 +1387,7 @@ window.JTZip = (function(){
 
   async function write(ops){
     try{ await S.write(ops); return true; }
-    catch(e){ alert('Could not save in this browser (storage may be full or blocked). Download a backup or use Export JSON so nothing is lost.\n\n' + (e && e.message || '')); return false; }
+    catch(e){ alert((S.mode() === 'server' ? 'Could not save to the server.' : 'Could not save in this browser (storage may be full or blocked).') + ' Use Export JSON if you need to keep what is on screen.\n\n' + (e && e.message || '')); return false; }
   }
 
   /* ---------- a small multiple-choice dialog ---------- */
@@ -1405,6 +1469,33 @@ window.JTZip = (function(){
     toast(`Invoice draft made from ${quote.invNo || 'the quote'}. Press Save invoice to keep it.`);
   }
 
+  /* ---------- print a saved document from the side panel ---------- */
+  // Uses the same print window as the Print / Save PDF button, so the PDF is identical.
+  let printing = false;
+  async function printSaved(id){
+    const rec = S.get('invoices', id);
+    if(!rec || printing) return;
+    printing = true;
+    // show the saved document on the page for printing, then put the unsaved work back
+    const keep = E.collect(true);
+    const restore = () => {
+      if(!printing) return;
+      printing = false;
+      ['afterprint','pointerdown','keydown'].forEach(t => window.removeEventListener(t, restore, true));
+      E.apply(keep, {keepBlankDates:true});
+    };
+    try{
+      E.apply(rec.data, {keepBlankDates:true});
+      await Promise.all([...$('#sheet').querySelectorAll('img')].filter(i => i.getAttribute('src')).map(i => i.decode().catch(()=>{})));
+      // the other two events are a fallback for a browser that does not report the print window closing
+      ['afterprint','pointerdown','keydown'].forEach(t => window.addEventListener(t, restore, true));
+      window.print();
+    }catch(e){
+      restore();
+      alert('Could not open the print window. Open the document and use Print / Save PDF instead.');
+    }
+  }
+
   /* ---------- save ---------- */
   const identityKey = d => [norm(d.custName), normPhone(d.custPhone), norm(d.custEmail)].join('|');
   const vehicleKey = d => [normReg(d.vehReg), norm(d.vehMake), norm(d.vehModel)].join('|');
@@ -1469,6 +1560,7 @@ window.JTZip = (function(){
     if(saving) return;
     saving = true;
     try{
+      await S.reload(); // see anything saved on another device
       const data = E.collect(true);
       const record = current.id ? S.get('invoices', current.id) : null;
       if(record && record.updatedAt !== current.loadedAt &&
@@ -1823,6 +1915,7 @@ window.JTZip = (function(){
           ${quote ? '' : `<button class="btn primary" data-act="paid" data-id="${esc(item.id)}" ${status === 'PAID' ? 'disabled' : ''}>Mark as Paid</button>`}
           ${quote ? `<button class="btn primary" data-act="convert" data-id="${esc(item.id)}">Convert to invoice</button>` : ''}
           <button class="btn" data-act="open-invoice" data-id="${esc(item.id)}">Open / Edit</button>
+          <button class="btn" data-act="pdf" data-id="${esc(item.id)}">Print / Save PDF</button>
           <button class="btn" data-act="dup-invoice" data-id="${esc(item.id)}">Duplicate ${Noun(typeOf(d))}</button>
           <button class="btn ghost-danger" data-act="archive-invoice" data-id="${esc(item.id)}">Delete</button>
         </div>`;
@@ -2150,7 +2243,7 @@ window.JTZip = (function(){
       $('#importPlan').innerHTML = `<table class="plan"><thead><tr><th></th><th>Added</th><th>Updated</th><th>Unchanged</th><th>Removed</th></tr></thead>
         <tbody>${line('Customers', counts.customers)}${line('Invoices and quotes', counts.invoices)}</tbody></table>
         <p class="hint">${mode === 'merge' ? 'Where both have the same record, the most recently edited copy wins. Vehicles from both are kept. Records you permanently deleted come back if the file still has them.'
-          : 'Everything saved on this device is replaced with the contents of the file.'}</p>`;
+          : 'Everything already saved is replaced with the contents of the file.'}</p>`;
     };
     dlg.querySelector('[value=merge]').checked = true;
     dlg.querySelectorAll('[name=importMode]').forEach(r => r.onchange = describe);
@@ -2159,7 +2252,7 @@ window.JTZip = (function(){
     $('#btnImportBackupFirst').onclick = downloadBackup;
     $('#btnImportGo').onclick = async () => {
       const mode = chosen();
-      if(mode === 'replace' && !confirm('Replace all customers, invoices and quotes on this device with this file? This cannot be undone.')) return;
+      if(mode === 'replace' && !confirm(`Replace all customers, invoices and quotes ${S.mode() === 'server' ? 'on the server, for every device,' : 'on this device'} with this file? This cannot be undone.`)) return;
       if(!await write(plan(incoming, mode).ops)) return;
       dlg.close();
       // bring both makers up to date with the imported records
@@ -2200,6 +2293,7 @@ window.JTZip = (function(){
     if(act === 'show-customer') openDrawer('customer', id);
     if(act === 'open-invoice') openInvoice(id);
     if(act === 'dup-invoice') duplicate(id);
+    if(act === 'pdf') printSaved(id);
     if(act === 'convert'){
       const rec = S.get('invoices', id);
       if(rec) convertToInvoice(rec.data, rec);
@@ -2256,7 +2350,7 @@ window.JTZip = (function(){
   (async function start(){
     $('#btnSave').disabled = true;
     await S.init();
-    if(!S.get('meta','oldListCopied')){
+    if(!S.warning() && !S.get('meta','oldListCopied')){
       let old = [];
       try{ old = JSON.parse(localStorage.getItem(LEGACY_KEY)) || []; }catch(e){}
       const found = fromOldList(Array.isArray(old) ? old : []);
