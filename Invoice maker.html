@@ -141,6 +141,12 @@
   .plan th,.plan td{border:1px solid var(--line);padding:5px 8px;text-align:right}
   .plan td:first-child{text-align:left}
 
+  #cRows li{margin:0 3px 14px;padding:11px 14px;border:2px solid rgba(241,129,1,.45);border-radius:10px;box-shadow:0 0 0 3px rgba(241,129,1,.12)}
+  #cRows li:nth-child(even){border-color:rgba(12,58,99,.35);box-shadow:0 0 0 3px rgba(12,58,99,.10)}
+  #cRows li:nth-child(even):hover{background:#eaf1fa}
+  #cRows{margin-top:14px}
+  .tag.quote{background:var(--navy-2)}
+
   /* dropdown suggestions */
   .suggest-wrap{position:relative}
   .suggest{position:absolute;left:0;right:0;top:100%;z-index:10;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,30,60,.15);max-height:230px;overflow:auto}
@@ -275,10 +281,11 @@
 
 <div class="topbar no-print">
   <div class="topbar-inner">
-    <div class="title"><img id="topLogo" alt="" />Invoice maker</div>
+    <div class="title"><img id="topLogo" alt="" /><span id="topTitle">Invoice maker</span></div>
     <div class="tb-group editor-only">
       <button class="btn" id="btnLoadJT" title="Load the J &amp; T auto preset with today's date">Load J &amp; T auto</button>
       <button class="btn" id="btnSave" title="Save this invoice to the Invoice Manager">Save invoice</button>
+      <button class="btn" id="btnConvert" title="Make an invoice draft from this quote" hidden>Convert to invoice</button>
       <button class="btn" id="btnExport" title="Download this invoice as a JSON file">Export JSON</button>
       <button class="btn" id="btnImport" title="Open a JSON invoice file">Import JSON</button>
       <input type="file" id="fileImport" accept="application/json,.json,.zip,application/zip" hidden />
@@ -294,7 +301,8 @@
 <div class="app">
 <nav class="sidebar no-print" aria-label="Sections">
   <button class="nav-btn" data-view="editor" aria-current="page">New Invoice</button>
-  <button class="nav-btn" data-view="manager">Invoice Manager</button>
+  <button class="nav-btn" data-view="quote">New Quote</button>
+  <button class="nav-btn" data-view="manager">Document Manager</button>
   <button class="nav-btn" data-view="customers">Customers</button>
   <button class="nav-btn" data-view="archive">Archive / Trash<span id="archiveCount"></span></button>
   <div class="side-backup">
@@ -312,7 +320,7 @@
 
   <!-- Editor -->
   <section class="panel no-print">
-    <div class="ph"><h2>Invoice details</h2><span class="hint">Everything updates the preview below as you type.</span></div>
+    <div class="ph"><h2 id="detailsTitle">Invoice details</h2><span class="hint">Everything updates the preview below as you type.</span></div>
     <div class="pb">
 
       <div class="sub">Business</div>
@@ -332,20 +340,20 @@
         <div class="field"><label for="bizAddr">Business address</label><textarea id="bizAddr" rows="3"></textarea></div>
         <div class="grid" style="align-content:start">
           <div class="grid g2">
-            <div class="field"><label for="invNo">Invoice number</label><input id="invNo" /></div>
-            <div class="field"><label for="status">Status</label>
+            <div class="field"><label for="invNo" id="lblNo">Invoice number</label><input id="invNo" /></div>
+            <div class="field" id="statusField"><label for="status">Status</label>
               <select id="status"><option value="PAID">Paid</option><option value="DUE">Due</option><option value="OVERDUE">Overdue</option></select>
               <span class="hint" id="statusHint"></span>
             </div>
           </div>
           <div class="grid g2">
-            <div class="field"><label for="invDate">Invoice date</label><input id="invDate" type="date" /></div>
-            <div class="field"><label for="dueDate">Due date</label><input id="dueDate" type="date" /></div>
+            <div class="field"><label for="invDate" id="lblDate">Invoice date</label><input id="invDate" type="date" /></div>
+            <div class="field"><label for="dueDate" id="lblDue">Due date</label><input id="dueDate" type="date" /></div>
           </div>
         </div>
       </div>
 
-      <div class="sub">Bill to</div>
+      <div class="sub" id="billSub">Bill to</div>
       <div class="grid g2">
         <div class="grid" style="align-content:start">
           <div class="field suggest-wrap"><label for="custName">Customer name</label><input id="custName" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nameSuggest" />
@@ -356,7 +364,7 @@
           </div>
           <div class="field"><label for="custPhone">Phone number</label><input id="custPhone" type="tel" /></div>
         </div>
-        <div class="field"><label for="custAddr">Customer address</label><textarea id="custAddr" rows="4"></textarea></div>
+        <div class="field"><label for="custAddr">Customer address (optional)</label><textarea id="custAddr" rows="4"></textarea></div>
       </div>
 
       <div class="sub">Vehicle</div>
@@ -410,7 +418,7 @@
   <section class="panel preview-panel">
     <div class="ph no-print">
       <h2>Preview</h2>
-      <span class="hint"><strong id="pageWarn" style="color:var(--danger)" hidden>Heads up: this invoice will print on more than one page. </strong>This is exactly what prints. In the print dialog choose “Save as PDF” and turn off “Headers and footers”.</span>
+      <span class="hint"><strong id="pageWarn" style="color:var(--danger)" hidden>Heads up: this <span id="warnNoun">invoice</span> will print on more than one page. </strong>This is exactly what prints. In the print dialog choose “Save as PDF” and turn off “Headers and footers”.</span>
     </div>
     <div class="pb">
       <div class="stage" id="stage">
@@ -425,11 +433,11 @@
                 </div>
               </div>
               <div class="inv-meta">
-                <div class="inv-title-row"><span class="pill" id="pStatus"></span><div class="inv-title">Invoice</div></div>
+                <div class="inv-title-row"><span class="pill" id="pStatus"></span><div class="inv-title" id="pTitle">Invoice</div></div>
                 <table>
-                  <tr><td>Invoice #</td><td id="pInvNo"></td></tr>
-                  <tr><td>Invoice date</td><td id="pInvDate"></td></tr>
-                  <tr><td>Due date</td><td id="pDueDate"></td></tr>
+                  <tr><td id="pLblNo">Invoice #</td><td id="pInvNo"></td></tr>
+                  <tr><td id="pLblDate">Invoice date</td><td id="pInvDate"></td></tr>
+                  <tr><td id="pLblDue">Due date</td><td id="pDueDate"></td></tr>
                   <tr><td>Amount</td><td id="pBadgeTotal"></td></tr>
                 </table>
               </div>
@@ -439,7 +447,7 @@
 
             <section class="inv-parties">
               <div class="inv-box">
-                <h3>Bill to</h3>
+                <h3 id="pLblBill">Bill to</h3>
                 <div class="name" id="pCustName"></div>
                 <div class="pre" id="pCustAddr"></div>
                 <div class="muted" id="pCustEmail"></div>
@@ -507,24 +515,25 @@
     <div class="sum overdue"><span>Total Overdue</span><strong id="sumOVERDUE"></strong><span id="numOVERDUE"></span></div>
   </div>
   <section class="panel">
-    <div class="ph"><h2>Invoice Manager</h2><button class="btn small" id="btnClearFilters">Clear filters</button></div>
+    <div class="ph"><h2>Document Manager</h2><button class="btn small" id="btnClearFilters">Clear filters</button></div>
     <div class="pb">
       <div class="filters">
-        <div class="field wide"><label for="mSearch">Search</label><input id="mSearch" type="search" placeholder="Invoice number, name, phone, email, rego…" /></div>
+        <div class="field wide"><label for="mSearch">Search</label><input id="mSearch" type="search" placeholder="Number, name, phone, email, rego…" /></div>
+        <div class="field"><label for="mType">Type</label><select id="mType"><option value="all">All types</option><option value="invoice">Invoices only</option><option value="quote">Quotes only</option></select></div>
         <div class="field"><label for="mStatus">Status</label><select id="mStatus"><option value="all">All</option><option value="PAID">Paid</option><option value="DUE">Due</option><option value="OVERDUE">Overdue</option></select></div>
         <div class="field"><label for="mAmountMode">Amount</label><select id="mAmountMode"><option value="any">Any amount</option><option value="between">Between</option><option value="above">Above</option><option value="below">Below</option></select></div>
         <div class="field" id="mMinWrap" hidden><label for="mMin">From / above ($)</label><input id="mMin" type="number" step="0.01" inputmode="decimal" /></div>
         <div class="field" id="mMaxWrap" hidden><label for="mMax">To / below ($)</label><input id="mMax" type="number" step="0.01" inputmode="decimal" /></div>
-        <div class="field"><label for="mPreset">Invoice date</label><select id="mPreset"><option value="all">All Time</option><option value="month">This Month</option><option value="quarter">Last 3 Months</option><option value="year">This Year</option><option value="custom">Custom range</option></select></div>
+        <div class="field"><label for="mPreset">Date</label><select id="mPreset"><option value="all">All Time</option><option value="month">This Month</option><option value="quarter">Last 3 Months</option><option value="year">This Year</option><option value="custom">Custom range</option></select></div>
         <div class="field"><label for="mFrom">Start date</label><input id="mFrom" type="date" /></div>
         <div class="field"><label for="mTo">End date</label><input id="mTo" type="date" /></div>
-        <div class="field"><label for="mSort">Sort</label><select id="mSort"><option value="date:-1">Newest first</option><option value="date:1">Oldest first</option><option value="total:-1">Amount: highest to lowest</option><option value="total:1">Amount: lowest to highest</option><option value="status:1">Status</option><option value="" disabled hidden>By column</option></select></div>
+        <div class="field"><label for="mSort">Sort</label><select id="mSort"><option value="date:-1">Newest first</option><option value="date:1">Oldest first</option><option value="total:-1">Amount: highest to lowest</option><option value="total:1">Amount: lowest to highest</option><option value="status:1">Status</option><option value="type:1">Type: invoices first</option><option value="type:-1">Type: quotes first</option><option value="" disabled hidden>By column</option></select></div>
       </div>
       <p class="hint" id="mCount"></p>
       <div class="table-scroll">
         <table class="list-table" id="mTable">
           <thead><tr>
-            <th data-sort="number"><button>Invoice #</button></th><th data-sort="date"><button>Date</button></th>
+            <th data-sort="number"><button>Number</button></th><th data-sort="type"><button>Type</button></th><th data-sort="date"><button>Date</button></th>
             <th data-sort="customer"><button>Customer</button></th><th data-sort="vehicle"><button>Vehicle</button></th>
             <th data-sort="status"><button>Status</button></th><th data-sort="total" class="r"><button>Total</button></th>
           </tr></thead>
@@ -550,7 +559,7 @@
 
 <!-- Archive -->
 <div class="wrap view no-print" id="view-archive" hidden>
-  <section class="panel"><div class="ph"><h2>Deleted invoices</h2></div><div class="pb"><ul class="saved-list" id="aInvoices"></ul></div></section>
+  <section class="panel"><div class="ph"><h2>Deleted invoices and quotes</h2></div><div class="pb"><ul class="saved-list" id="aInvoices"></ul></div></section>
   <section class="panel"><div class="ph"><h2>Deleted customers</h2></div><div class="pb"><ul class="saved-list" id="aCustomers"></ul></div></section>
 </div>
 </main>
@@ -573,7 +582,7 @@
       <div class="field"><label for="cfEmail">Email</label><input id="cfEmail" name="cfEmail" /></div>
       <div class="field"><label for="cfPhone">Phone number</label><input id="cfPhone" name="cfPhone" type="tel" /></div>
     </div>
-    <div class="field" style="margin-top:12px"><label for="cfAddr">Customer address</label><textarea id="cfAddr" name="cfAddr" rows="3"></textarea></div>
+    <div class="field" style="margin-top:12px"><label for="cfAddr">Customer address (optional)</label><textarea id="cfAddr" name="cfAddr" rows="3"></textarea></div>
     <div class="sub">Vehicles</div>
     <div id="custVehicles"></div>
     <button type="button" class="btn small" id="btnAddVehicle">+ Add vehicle</button>
@@ -844,6 +853,36 @@ window.JTZip = (function(){
                        'vehReg','vehMake','vehModel','vehKm','notes','footLeft','footRight','thanks','terms'];
   const f = {}; TEXT_FIELDS.forEach(id => f[id] = document.getElementById(id));
   let logoData = '';
+  let docType = 'invoice'; // 'invoice' or 'quote'
+  const QUOTE_TERMS = "Please note that this is an estimate and not the final price for the service job. At J & T auto, we prioritise transparency and will always consult you for approval before proceeding with any additional work. Rest assured, there will be no surprise charges.\n" +
+    "Payment is due in full by the due date specified on the invoice. Products and services remain the property of J & T auto until full payment is received. Late payments will incur interest at a rate of 2% per month from the due date until paid in full. Any costs incurred in recovering overdue amounts, including debt collection fees and legal expenses, will be added to the outstanding balance.\n" +
+    "By proceeding with this quote, the customer agrees to these terms.";
+  const QUOTE_PRESET = {...JT_PRESET, docType:'quote', items:[], notes:'', terms:QUOTE_TERMS};
+  const QUOTE_DAYS = 30; // how long a new quote lasts
+  function isoInDays(n){
+    const d = new Date(); d.setDate(d.getDate() + n);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  const newNumber = type => (type==='quote' ? 'QU-' : '') + invoiceStamp();
+  // swaps every invoice wording on the form and the page for the quote wording
+  function applyDocType(){
+    const q = docType === 'quote';
+    const word = q ? 'Quote' : 'Invoice';
+    const text = (id, value) => document.getElementById(id).textContent = value;
+    text('detailsTitle', word + ' details');
+    text('lblNo', word + ' number');
+    text('lblDate', word + ' date');
+    text('lblDue', q ? 'Quote expiry' : 'Due date');
+    text('billSub', q ? 'Quote to' : 'Bill to');
+    text('warnNoun', docType);
+    text('pTitle', word);
+    text('pLblNo', word + ' #');
+    text('pLblDate', word + ' date');
+    text('pLblDue', q ? 'Quote expiry' : 'Due date');
+    text('pLblBill', q ? 'Quote to' : 'Bill to');
+    $('#statusField').hidden = q;
+    $('#pStatus').hidden = q;
+  }
 
   /* ---------- helpers ---------- */
   function todayISO(){ // local date, not UTC (important in NZ)
@@ -1013,7 +1052,7 @@ window.JTZip = (function(){
     const shown = statusOf({status: f.status.value, dueDate: f.dueDate.value});
     const pill = setText('pStatus', shown);
     pill.className = 'pill ' + shown.toLowerCase();
-    $('#statusHint').textContent = shown !== f.status.value ? 'Past its due date, so it shows as Overdue.' : '';
+    $('#statusHint').textContent = docType==='invoice' && shown !== f.status.value ? 'Past its due date, so it shows as Overdue.' : '';
 
     const logo = $('#pLogo');
     if(logoData){ logo.src = logoData; logo.classList.remove('is-empty'); } else { logo.removeAttribute('src'); logo.classList.add('is-empty'); }
@@ -1096,6 +1135,7 @@ window.JTZip = (function(){
   function collect(forStorage){
     const o = {}; TEXT_FIELDS.forEach(k => o[k] = f[k].value);
     o.vehReg = o.vehReg.toUpperCase();
+    if(docType==='quote'){ o.status = ''; o.docType = 'quote'; } // quotes have no status
     o.items = readItems();
     const g = gstState(); o.gstOn = g.on; o.gstRate = g.rate;
     o.logoDataUrl = (forStorage && logoData === JT_LOGO) ? LOGO_TOKEN : logoData;
@@ -1110,11 +1150,13 @@ window.JTZip = (function(){
   }
   function apply(d, {todayDates=false, keepBlankDates=false}={}){
     d = splitVehicle(d || {});
+    docType = d.docType === 'quote' ? 'quote' : 'invoice';
+    applyDocType();
     TEXT_FIELDS.forEach(k => { if(k!=='status' && k!=='invDate' && k!=='dueDate') f[k].value = d[k] ?? ''; });
-    if(todayDates) f.invNo.value = invoiceStamp(); // new invoice
+    if(todayDates) f.invNo.value = newNumber(docType); // new invoice or quote
     f.status.value = ['PAID','DUE','OVERDUE'].includes(d.status) ? d.status : 'PAID';
     f.invDate.value = todayDates ? todayISO() : (d.invDate || (keepBlankDates ? '' : todayISO()));
-    f.dueDate.value = todayDates ? todayISO() : (d.dueDate || (keepBlankDates ? '' : todayISO()));
+    f.dueDate.value = todayDates ? (docType==='quote' ? isoInDays(QUOTE_DAYS) : todayISO()) : (d.dueDate || (keepBlankDates ? '' : todayISO()));
     setGst(!!d.gstOn, d.gstRate);
     const logo = d.logoDataUrl === LOGO_TOKEN ? JT_LOGO : (/^data:image\/[^"<>]*$/.test(d.logoDataUrl || '') ? d.logoDataUrl : '');
     itemsWrap.innerHTML = '';
@@ -1128,6 +1170,7 @@ window.JTZip = (function(){
     return gstCalc(ex, {on:!!d.gstOn, rate:cleanRate(d.gstRate)}).total;
   }
   function statusOf(d){
+    if(d.docType === 'quote') return '';
     if(d.status === 'DUE') return d.dueDate && d.dueDate < todayISO() ? 'OVERDUE' : 'DUE';
     return d.status === 'OVERDUE' ? 'OVERDUE' : 'PAID';
   }
@@ -1135,7 +1178,7 @@ window.JTZip = (function(){
   /* ---------- export / import files ---------- */
   $('#btnExport').addEventListener('click', ()=>{
     const d = collect(false);
-    download(`invoice-${safeName(d.invNo)||'draft'}${d.custName?'-'+safeName(d.custName):''}.json`, JSON.stringify(d, null, 2));
+    download(`${docType}-${safeName(d.invNo)||'draft'}${d.custName?'-'+safeName(d.custName):''}.json`, JSON.stringify(d, null, 2));
   });
   $('#btnImport').addEventListener('click', ()=> $('#fileImport').click());
   $('#fileImport').addEventListener('change', e=>{
@@ -1157,7 +1200,7 @@ window.JTZip = (function(){
   window.addEventListener('beforeprint', ()=>{
     const holder = $('#sheetHolder'); holder.style.transform=''; holder.style.width=''; holder.style.height=''; holder.style.marginLeft='';
     oldTitle = document.title;
-    const parts = ['Invoice', f.invNo.value, f.custName.value].filter(s=>s && s.trim());
+    const parts = [docType==='quote' ? 'Quote' : 'Invoice', f.invNo.value, f.custName.value].filter(s=>s && s.trim());
     document.title = parts.join(' - '); // becomes the suggested PDF file name
   });
   window.addEventListener('afterprint', ()=>{ document.title = oldTitle; fitPreview(); });
@@ -1181,7 +1224,8 @@ window.JTZip = (function(){
   $('#topLogo').src = JT_LOGO;
   apply({}, {todayDates:true});
   window.Editor = {$, esc, money, formatDate, toast, todayISO, invoiceStamp, f, TEXT_FIELDS, JT_LOGO, JT_PRESET, LOGO_TOKEN,
-                   collect, apply, render, totalOf, statusOf, splitVehicle, attachSuggest, makeMatches};
+                   collect, apply, render, totalOf, statusOf, splitVehicle, attachSuggest, makeMatches,
+                   QUOTE_PRESET, isoInDays, newNumber};
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitPreview);
 })();
 </script>
@@ -1200,6 +1244,8 @@ window.JTZip = (function(){
   let drawer = null;              // {type:'invoice'|'customer', id}
   let sort = {key:'date', dir:-1};
   let saving = false;
+  let kind = 'invoice';           // which maker is loaded into the form: 'invoice' or 'quote'
+  const drafts = {};              // the other maker keeps its unfinished work here
 
   /* ---------- small helpers ---------- */
   const now = () => new Date().toISOString();
@@ -1214,10 +1260,44 @@ window.JTZip = (function(){
   const vehicleName = v => [v.make, v.model].map(x=>str(x).trim()).filter(Boolean).join(' - ');
   const invVehicle = d => [d.vehMake, d.vehModel].map(x=>str(x).trim()).filter(Boolean).join(' - ');
   const hasVehicle = d => !!(str(d.vehReg).trim() || str(d.vehMake).trim() || str(d.vehModel).trim());
+  const typeOf = d => d.docType === 'quote' ? 'quote' : 'invoice';
+  const Noun = type => type === 'quote' ? 'Quote' : 'Invoice';
+  const viewOf = type => type === 'quote' ? 'quote' : 'editor';
+  const isMaker = name => name === 'editor' || name === 'quote';
+  const blankData = type => type === 'quote' ? {docType:'quote'} : {};
+  // "2 invoices and 1 quote"
+  function countDocs(list, joiner=' and '){
+    const n = {invoice:0, quote:0};
+    list.forEach(x => n[typeOf(x.data)]++);
+    const part = t => n[t] ? `${n[t]} ${t}${n[t] === 1 ? '' : 's'}` : '';
+    return [part('invoice'), part('quote')].filter(Boolean).join(joiner);
+  }
   const snapshot = () => JSON.stringify(E.collect(true));
   const isDirty = () => snapshot() !== baseline;
-  const confirmDiscard = () => !isDirty() || confirm('The invoice you are working on has unsaved changes. Discard them?');
-  const pill = st => `<span class="tag ${st.toLowerCase()}">${STATUS_NAME[st]}</span>`;
+  const confirmDiscard = () => !isDirty() || confirm(`The ${kind} you are working on has unsaved changes. Discard them?`);
+  const pill = st => st ? `<span class="tag ${st.toLowerCase()}">${STATUS_NAME[st]}</span>` : '—';
+  const typeTag = d => typeOf(d) === 'quote' ? '<span class="tag quote">Quote</span>' : 'Invoice';
+
+  // loads the other maker into the form, keeping what was there
+  function switchKind(next){
+    if(next === kind) return;
+    drafts[kind] = {data: E.collect(true), current, baseline, kmHint: $('#vehKm').placeholder};
+    const draft = drafts[next];
+    delete drafts[next];
+    kind = next;
+    if(draft){
+      E.apply(draft.data, {keepBlankDates:true});
+      ({current, baseline} = draft);
+      $('#vehKm').placeholder = draft.kmHint;
+    } else {
+      E.apply(blankData(next), {todayDates:true});
+      current = blankCurrent();
+      $('#vehKm').placeholder = '';
+      baseline = snapshot();
+    }
+    updateBanner();
+  }
+  const anyDirty = () => isDirty() || Object.values(drafts).some(d => JSON.stringify(d.data) !== d.baseline);
 
   function folderIdFor(name, taken){
     const base = str(name).normalize('NFC').replace(/['’]/g,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,40) || 'Customer';
@@ -1247,12 +1327,12 @@ window.JTZip = (function(){
   }
 
   /* ---------- a small multiple-choice dialog ---------- */
-  function ask(title, body, choices){
+  function ask(title, body, choices, cancelLabel='Cancel'){
     return new Promise(resolve => {
       const dlg = $('#askDialog');
       dlg.innerHTML = `<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="dlg-actions">
         ${choices.map((c,i)=>`<button class="btn ${c.primary?'primary':''}" data-i="${i}">${esc(c.label)}</button>`).join('')}
-        <button class="btn" data-i="-1">Cancel</button></div>`;
+        <button class="btn" data-i="-1">${esc(cancelLabel)}</button></div>`;
       const done = v => { dlg.onclick = dlg.oncancel = null; dlg.close(); resolve(v); };
       dlg.onclick = e => { const b = e.target.closest('[data-i]'); if(b) done(b.dataset.i === '-1' ? null : choices[+b.dataset.i].value); };
       dlg.oncancel = e => { e.preventDefault(); done(null); };
@@ -1271,27 +1351,58 @@ window.JTZip = (function(){
   function updateBanner(){
     const rec = current.id && S.get('invoices', current.id);
     $('#editBanner').hidden = !rec;
-    if(rec) $('#editBannerText').textContent = `Editing saved invoice #${rec.data.invNo || '—'}${rec.deletedAt ? ' (in the Archive)' : ''}. Save changes overwrites it.`;
-    $('#btnSave').textContent = rec ? 'Save changes' : 'Save invoice';
+    if(rec) $('#editBannerText').textContent = `Editing saved ${kind} #${rec.data.invNo || '—'}${rec.deletedAt ? ' (in the Archive)' : ''}. Save changes overwrites it.`;
+    $('#btnSave').textContent = rec ? 'Save changes' : 'Save ' + kind;
+    $('#btnSave').title = `Save this ${kind} to the Document Manager`;
+    $('#btnBannerNew').textContent = `Start a new J & T ${kind}`;
   }
-  function newInvoice(kind, extra){
-    if(kind === 'blank'){
+  // what is "preset" for Load J & T auto, or "blank" for Reset
+  function newInvoice(mode, extra){
+    if(mode === 'blank'){
       if(!confirm('Clear every field, item and the logo? Unsaved changes will be lost.')) return false;
     } else if(!confirmDiscard()) return false;
-    const data = kind === 'blank' ? {} : {...E.JT_PRESET, logoDataUrl: E.JT_LOGO, ...extra};
+    const preset = kind === 'quote' ? E.QUOTE_PRESET : E.JT_PRESET;
+    const data = mode === 'blank' ? blankData(kind) : {...preset, logoDataUrl: E.JT_LOGO, ...extra};
     setEditor(data, {}, {todayDates:true});
     return true;
+  }
+  // switches to the other maker for an action, and switches back if the user cancels
+  function inMaker(type, action){
+    const back = kind;
+    switchKind(type);
+    if(action()) return true;
+    switchKind(back);
+    return false;
   }
   function openInvoice(id){
     const rec = S.get('invoices', id);
     if(!rec) return;
-    if(current.id !== id || !isDirty()){
-      if(current.id !== id && !confirmDiscard()) return;
-      setEditor(rec.data, {id, loadedAt: rec.updatedAt, customerId: rec.customerId, vehicleId: rec.vehicleId,
-                           declinedCustomer: rec.declinedCustomer || null, declinedVehicle: rec.declinedVehicle || null}, {keepBlankDates:true});
-    }
+    const type = typeOf(rec.data);
+    const opened = inMaker(type, () => {
+      if(current.id !== id || !isDirty()){
+        if(current.id !== id && !confirmDiscard()) return false;
+        openQuietly(rec);
+      }
+      return true;
+    });
+    if(!opened) return;
+    go(viewOf(type));
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- quote to invoice ---------- */
+  // makes an unsaved invoice draft from a quote; the quote itself is left as it is
+  function convertToInvoice(quote, link){
+    if(!inMaker('invoice', confirmDiscard)) return;
+    const data = {...quote, invNo: freshNumber('invoice'), invDate: todayISO(), dueDate: todayISO(), status:'DUE',
+                  terms: E.JT_PRESET.terms}; // the quote's terms talk about an estimate
+    delete data.docType;
+    setEditor(data, {customerId: link.customerId, vehicleId: link.vehicleId,
+                     declinedCustomer: link.declinedCustomer || null, declinedVehicle: link.declinedVehicle || null}, {});
+    baseline = ''; // not saved yet
     go('editor');
     window.scrollTo(0,0);
+    toast(`Invoice draft made from ${quote.invNo || 'the quote'}. Press Save invoice to keep it.`);
   }
 
   /* ---------- save ---------- */
@@ -1320,7 +1431,7 @@ window.JTZip = (function(){
         const choices = same.map(c => ({label:`Same person: ${c.folderId}${c.phone ? ' ('+c.phone+')' : ''}`, value:c.id}));
         if(active && !same.some(c => c.id === active.id)) choices.push({label:`Keep under ${custLabel(active)}`, value:active.id});
         choices.push({label: same.length ? 'No, save as a new customer' : 'Save as a new customer', value:'new', primary:true});
-        choices.push({label:'Save the invoice only', value:'skip'});
+        choices.push({label:`Save the ${kind} only`, value:'skip'});
         const answer = await ask(same.length ? 'Is this an existing customer?' : 'Save this customer?',
           same.length ? `There is already a customer called “${who}”.` : `“${who}” is not in your customer list yet.`, choices);
         if(answer === null) return null;
@@ -1344,7 +1455,7 @@ window.JTZip = (function(){
       else {
         const label = [normReg(data.vehReg), invVehicle(data)].filter(Boolean).join(' · ');
         const answer = await ask('Add this vehicle?', `${label} is not on ${custLabel(customer)}’s profile yet.`,
-          [{label:'Add to their profile', value:'yes', primary:true}, {label:'Save the invoice only', value:'no'}]);
+          [{label:'Add to their profile', value:'yes', primary:true}, {label:`Save the ${kind} only`, value:'no'}]);
         if(answer === null) return null;
         if(answer === 'yes'){ const v = vehicleFrom(data); customer.vehicles.push(v); out.vehicleId = v.id; changed = true; }
         else out.declinedVehicle = vehicleKey(data);
@@ -1361,10 +1472,10 @@ window.JTZip = (function(){
       const data = E.collect(true);
       const record = current.id ? S.get('invoices', current.id) : null;
       if(record && record.updatedAt !== current.loadedAt &&
-         !confirm('This invoice was changed elsewhere (another tab or a backup import) since you opened it. Save over those changes?')) return;
-      if(record && record.deletedAt && !confirm('This invoice is in the Archive. Save your changes and restore it?')) return;
+         !confirm(`This ${kind} was changed elsewhere (another tab or a backup import) since you opened it. Save over those changes?`)) return;
+      if(record && record.deletedAt && !confirm(`This ${kind} is in the Archive. Save your changes and restore it?`)) return;
       if(norm(data.invNo) && invoices().some(i => i.id !== current.id && norm(i.data.invNo) === norm(data.invNo)) &&
-         !confirm(`Another saved invoice already uses #${data.invNo}. Save anyway?`)) return;
+         !confirm(`Another saved document already uses #${data.invNo}. Save anyway?`)) return;
 
       const link = await resolveCustomer(data, record);
       if(!link) return;
@@ -1380,10 +1491,61 @@ window.JTZip = (function(){
                  declinedCustomer: link.declinedCustomer, declinedVehicle: link.declinedVehicle};
       baseline = snapshot();
       updateBanner();
-      toast(record ? 'Invoice updated' : 'Invoice saved');
+      toast(Noun(kind) + (record ? ' updated' : ' saved'));
       try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
     } finally { saving = false; }
   }
+
+  /* ---------- offer to save the customer after printing ---------- */
+  function isSavedCustomer(d){
+    const name = norm(d.custName), phone = normPhone(d.custPhone), email = norm(d.custEmail);
+    const prev = current.customerId && S.get('customers', current.customerId);
+    if(prev && !prev.deletedAt && norm(prev.name) === name && (name || !contactConflict(prev, d))) return true;
+    return customers().some(c => !contactConflict(c, d) &&
+      (name ? norm(c.name) === name : (phone && normPhone(c.phone) === phone) || (email && norm(c.email) === email)));
+  }
+  async function offerToSaveCustomer(){
+    const data = E.collect(true);
+    if(!(norm(data.custName) || normPhone(data.custPhone) || norm(data.custEmail))) return; // nobody to save
+    if(current.declinedCustomer === identityKey(data) || isSavedCustomer(data) || document.querySelector('dialog[open]')) return;
+    const who = str(data.custName).trim() || str(data.custPhone).trim() || str(data.custEmail).trim();
+    const twins = norm(data.custName) ? customers().filter(c => norm(c.name) === norm(data.custName)) : [];
+    const choices = twins.map(c => ({label:`Same person: ${c.folderId}${c.phone ? ' ('+c.phone+')' : ''}`, value:c.id}));
+    choices.push({label: twins.length ? 'Save as a new customer' : 'Save customer', value:'new', primary:true});
+    const answer = await ask('Save this customer?',
+      twins.length ? `There is already a customer called “${who}”, with different contact details.` : `“${who}” is not in your customer list yet.`,
+      choices, 'No thanks');
+    if(answer === null){ current.declinedCustomer = identityKey(data); return; }
+
+    const isNew = answer === 'new';
+    const customer = isNew ? newCustomer(data, S.all('customers')) : S.get('customers', answer);
+    let vehicle = hasVehicle(data) ? findVehicle(customer, data) : null;
+    if(isNew && hasVehicle(data)){ vehicle = vehicleFrom(data); customer.vehicles.push(vehicle); }
+    const ops = isNew ? [{store:'customers', put:customer}] : [];
+
+    // if this invoice is already saved with these details, put it under the customer too
+    const record = current.id && S.get('invoices', current.id);
+    const linkRecord = !!record && identityKey(record.data) === identityKey(data);
+    const stale = linkRecord && record.updatedAt !== current.loadedAt;
+    if(linkRecord){
+      Object.assign(record, {customerId: customer.id, vehicleId: vehicle ? vehicle.id : null, updatedAt: now()});
+      delete record.declinedCustomer;
+      ops.push({store:'invoices', put:record});
+    }
+    if(ops.length && !await write(ops)) return;
+    current.customerId = customer.id; current.vehicleId = vehicle ? vehicle.id : null; current.declinedCustomer = null;
+    if(linkRecord && !stale) current.loadedAt = record.updatedAt;
+    render();
+    toast((isNew ? 'Customer saved' : 'Linked to ' + custLabel(customer)) + (current.id ? '' : `. Press Save ${kind} to keep this ${kind} too.`));
+  }
+  let askAfterPrint = false;
+  // capture phase, so this runs before the button opens the print window
+  $('#btnPrint').addEventListener('click', () => { askAfterPrint = true; }, true);
+  window.addEventListener('afterprint', () => {
+    if(!askAfterPrint) return;
+    askAfterPrint = false;
+    setTimeout(offerToSaveCustomer, 200);
+  });
 
   /* ---------- customer and vehicle autofill ---------- */
   function linkedCustomer(){
@@ -1441,12 +1603,18 @@ window.JTZip = (function(){
   /* ---------- views ---------- */
   function go(name){
     view = name;
-    $$('.view').forEach(v => v.hidden = v.id !== 'view-' + name);
+    if(isMaker(name)) switchKind(name === 'quote' ? 'quote' : 'invoice');
+    const title = name === 'quote' ? 'Quote maker' : 'Invoice maker';
+    $('#topTitle').textContent = title;
+    document.title = title + ' — J & T auto';
+    const shownView = 'view-' + (isMaker(name) ? 'editor' : name);
+    $$('.view').forEach(v => v.hidden = v.id !== shownView);
     $$('.nav-btn[data-view]').forEach(b => b.dataset.view === name ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
-    $$('.editor-only').forEach(el => el.hidden = name !== 'editor');
+    $$('.editor-only').forEach(el => el.hidden = !isMaker(name));
+    $('#btnConvert').hidden = name !== 'quote';
     closeDrawer();
     render();
-    if(name === 'editor') E.render();
+    if(isMaker(name)) E.render();
   }
   function render(){
     if(view === 'manager') renderManager();
@@ -1475,10 +1643,11 @@ window.JTZip = (function(){
   function filteredInvoices(){
     const q = $('#mSearch').value, status = $('#mStatus').value, mode = $('#mAmountMode').value;
     const a = parseFloat($('#mMin').value), b = parseFloat($('#mMax').value);
-    const from = $('#mFrom').value, to = $('#mTo').value;
+    const from = $('#mFrom').value, to = $('#mTo').value, type = $('#mType').value;
     return invoices().map(r => ({r, total: Math.round(E.totalOf(r.data)*100)/100, status: E.statusOf(r.data)})).filter(x => {
       const d = x.r.data, c = x.r.customerId && S.get('customers', x.r.customerId);
       if(!matches(searchText([d.invNo, d.custName, d.custEmail, d.custPhone, d.custAddr, d.vehReg, d.vehMake, d.vehModel, c && c.folderId], d.custPhone), q)) return false;
+      if(type !== 'all' && typeOf(d) !== type) return false;
       if(status !== 'all' && x.status !== status) return false;
       if(mode === 'between'){
         const lo = Math.min(isNaN(a)?-Infinity:a, isNaN(b)?Infinity:b), hi = Math.max(isNaN(a)?-Infinity:a, isNaN(b)?Infinity:b);
@@ -1495,14 +1664,15 @@ window.JTZip = (function(){
   const SORTERS = {
     number: x => str(x.r.data.invNo), date: x => str(x.r.data.invDate) + str(x.r.createdAt),
     customer: x => norm(x.r.data.custName), vehicle: x => norm(invVehicle(x.r.data) + ' ' + str(x.r.data.vehReg)),
-    status: x => x.status, total: x => x.total
+    status: x => x.status, total: x => x.total, type: x => typeOf(x.r.data)
   };
   function renderManager(){
     const list = filteredInvoices();
     const value = SORTERS[sort.key];
     list.sort((p,q) => {
       const a = value(p), b = value(q);
-      return sort.dir * (typeof a === 'number' ? a - b : a.localeCompare(b, undefined, {numeric:true}));
+      return sort.dir * (typeof a === 'number' ? a - b : a.localeCompare(b, undefined, {numeric:true}))
+        || SORTERS.date(q).localeCompare(SORTERS.date(p)); // ties: newest first
     });
     ['PAID','DUE','OVERDUE'].forEach(s => {
       const group = list.filter(x => x.status === s);
@@ -1515,6 +1685,7 @@ window.JTZip = (function(){
     $('#mRows').innerHTML = list.map(({r,total,status}) => `
       <tr data-act="show-invoice" data-id="${esc(r.id)}" tabindex="0" class="${drawer && drawer.id === r.id ? 'selected' : ''}">
         <td><strong>${esc(r.data.invNo || '—')}</strong></td>
+        <td>${typeTag(r.data)}</td>
         <td>${esc(formatDate(r.data.invDate) || '—')}</td>
         <td>${esc(r.data.custName || 'No customer')}</td>
         <td>${esc([r.data.vehReg, invVehicle(r.data)].filter(Boolean).join(' · ') || '—')}</td>
@@ -1523,7 +1694,7 @@ window.JTZip = (function(){
       </tr>`).join('');
     const total = invoices().length;
     $('#mEmpty').hidden = list.length > 0;
-    $('#mEmpty').textContent = total ? 'No invoices match these filters.' : 'No saved invoices yet. Fill one in under New Invoice and press “Save invoice”.';
+    $('#mEmpty').textContent = total ? 'Nothing matches these filters.' : 'Nothing saved yet. Fill one in under New Invoice or New Quote and save it.';
     $('#mCount').textContent = `Showing ${list.length} of ${total}`;
   }
   function showAmountInputs(){
@@ -1558,12 +1729,12 @@ window.JTZip = (function(){
       .sort((a,b) => custLabel(a).localeCompare(custLabel(b)));
     $('#cRows').innerHTML = list.map(c => {
       const history = customerHistory(c.id);
-      const owing = history.filter(i => E.statusOf(i.data) !== 'PAID').reduce((t,i) => t + E.totalOf(i.data), 0);
+      const owing = history.filter(i => ['DUE','OVERDUE'].includes(E.statusOf(i.data))).reduce((t,i) => t + E.totalOf(i.data), 0);
       return `<li data-act="show-customer" data-id="${esc(c.id)}" tabindex="0">
         <div class="meta"><strong>${esc(custLabel(c))}</strong>
           <span>${esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No contact details')}</span>
           <span>${esc(c.vehicles.map(v => [v.reg, vehicleName(v)].filter(Boolean).join(' ')).join(', ') || 'No vehicles')}</span></div>
-        <div class="side"><span>${history.length} invoice${history.length === 1 ? '' : 's'}</span>${owing ? `<strong class="owing">${money(owing)} owing</strong>` : ''}</div>
+        <div class="side"><span>${countDocs(history, ', ') || '0 invoices'}</span>${owing ? `<strong class="owing">${money(owing)} owing</strong>` : ''}</div>
       </li>`;
     }).join('');
     $('#cEmpty').hidden = list.length > 0;
@@ -1634,24 +1805,25 @@ window.JTZip = (function(){
     if(!item || item.deletedAt){ showDrawer(false); return; }
     let title, html;
     if(drawer.type === 'invoice'){
-      const d = item.data, status = E.statusOf(d);
-      title = 'Invoice #' + (d.invNo || '—');
+      const d = item.data, status = E.statusOf(d), quote = typeOf(d) === 'quote';
+      title = `${Noun(typeOf(d))} #${d.invNo || '—'}`;
       html = `<div class="kv2">
           ${row('Customer', esc(d.custName || '—'))}
           ${row('Phone', esc(d.custPhone || '—'))}
           ${row('Vehicle', esc(invVehicle(d) || '—'))}
           ${row('Registration', esc(d.vehReg || '—'))}
-          ${row('Invoice date', esc(formatDate(d.invDate) || '—'))}
-          ${row('Due date', esc(formatDate(d.dueDate) || '—'))}
+          ${row(quote ? 'Quote date' : 'Invoice date', esc(formatDate(d.invDate) || '—'))}
+          ${row(quote ? 'Quote expiry' : 'Due date', esc(formatDate(d.dueDate) || '—'))}
           ${row('Total', '<strong>' + money(E.totalOf(d)) + '</strong>')}
-          ${row('Status', pill(status))}
+          ${quote ? '' : row('Status', pill(status))}
         </div>
-        <div class="field"><label for="drawerStatus">Change status</label>
-          <select id="drawerStatus" data-id="${esc(item.id)}">${Object.entries(STATUS_NAME).map(([k,v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        ${quote ? '' : `<div class="field"><label for="drawerStatus">Change status</label>
+          <select id="drawerStatus" data-id="${esc(item.id)}">${Object.entries(STATUS_NAME).map(([k,v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`}
         <div class="drawer-actions">
-          <button class="btn primary" data-act="paid" data-id="${esc(item.id)}" ${status === 'PAID' ? 'disabled' : ''}>Mark as Paid</button>
+          ${quote ? '' : `<button class="btn primary" data-act="paid" data-id="${esc(item.id)}" ${status === 'PAID' ? 'disabled' : ''}>Mark as Paid</button>`}
+          ${quote ? `<button class="btn primary" data-act="convert" data-id="${esc(item.id)}">Convert to invoice</button>` : ''}
           <button class="btn" data-act="open-invoice" data-id="${esc(item.id)}">Open / Edit</button>
-          <button class="btn" data-act="dup-invoice" data-id="${esc(item.id)}">Duplicate Invoice</button>
+          <button class="btn" data-act="dup-invoice" data-id="${esc(item.id)}">Duplicate ${Noun(typeOf(d))}</button>
           <button class="btn ghost-danger" data-act="archive-invoice" data-id="${esc(item.id)}">Delete</button>
         </div>`;
     } else {
@@ -1667,13 +1839,14 @@ window.JTZip = (function(){
         ${c.vehicles.length ? '<ul class="mini">' + c.vehicles.map(v => `<li><strong>${esc(v.reg || '(no rego)')}</strong> ${esc(vehicleName(v))}${v.km ? ` <span class="hint">${esc(v.km)} km</span>` : ''}</li>`).join('') + '</ul>' : '<p class="empty">No vehicles saved.</p>'}
         <div class="drawer-actions">
           <button class="btn primary" data-act="new-for" data-id="${esc(c.id)}">New invoice</button>
+          <button class="btn" data-act="quote-for" data-id="${esc(c.id)}">New quote</button>
           <button class="btn" data-act="edit-customer" data-id="${esc(c.id)}">Edit customer</button>
           <button class="btn ghost-danger" data-act="archive-customer" data-id="${esc(c.id)}">Delete</button>
         </div>
-        <h3>Invoice history (${history.length})</h3>
+        <h3>Invoice and quote history (${history.length})</h3>
         ${history.length ? '<ul class="mini history">' + history.map(i => `<li>
             <button class="linklike" data-act="open-invoice" data-id="${esc(i.id)}" title="Open / edit">#${esc(i.data.invNo || '—')}</button>
-            <span>${esc(formatDate(i.data.invDate))}</span>${pill(E.statusOf(i.data))}<strong>${money(E.totalOf(i.data))}</strong></li>`).join('') + '</ul>' : '<p class="empty">No invoices yet.</p>'}`;
+            <span>${esc(formatDate(i.data.invDate))}</span>${typeOf(i.data) === 'quote' ? typeTag(i.data) : pill(E.statusOf(i.data))}<strong>${money(E.totalOf(i.data))}</strong></li>`).join('') + '</ul>' : '<p class="empty">No invoices or quotes yet.</p>'}`;
     }
     $('#drawerTitle').textContent = title;
     $('#drawerBody').innerHTML = html;
@@ -1683,7 +1856,8 @@ window.JTZip = (function(){
   /* ---------- status, duplicate, archive ---------- */
   async function setStatus(id, status){
     const rec = S.get('invoices', id);
-    if(!rec) return;
+    if(!rec || typeOf(rec.data) === 'quote') return;
+    switchKind('invoice');
     const dirty = current.id === id && isDirty();
     const stale = current.id === id && rec.updatedAt !== current.loadedAt;
     rec.data.status = status; rec.updatedAt = now();
@@ -1698,17 +1872,21 @@ window.JTZip = (function(){
     toast(status !== 'PAID' && E.statusOf(rec.data) === 'OVERDUE' && status === 'DUE'
       ? 'Saved as Due, but it still shows Overdue because the due date has passed' : 'Marked as ' + STATUS_NAME[status]);
   }
-  function freshNumber(){
+  function freshNumber(type){
     const used = new Set(S.all('invoices').map(i => norm(i.data.invNo)));
+    const prefix = type === 'quote' ? 'QU-' : '';
     let n = parseInt(E.invoiceStamp(), 36);
-    while(used.has(n.toString(36))) n++;
-    return n.toString(36).toUpperCase();
+    while(used.has(norm(prefix + n.toString(36)))) n++;
+    return prefix + n.toString(36).toUpperCase();
   }
   async function duplicate(id){
     const source = S.get('invoices', id);
-    if(!source || !confirmDiscard()) return;
+    if(!source) return;
+    const type = typeOf(source.data), quote = type === 'quote';
+    if(!inMaker(type, confirmDiscard)) return;
     const time = now();
-    const data = {...source.data, invNo: freshNumber(), invDate: todayISO(), dueDate: todayISO(), status:'DUE', vehKm:''};
+    const data = {...source.data, invNo: freshNumber(type), invDate: todayISO(), dueDate: quote ? E.isoInDays(30) : todayISO(),
+                  status: quote ? '' : 'DUE', vehKm:''};
     const next = {...source, id: uid(), data, createdAt: time, updatedAt: time, deletedAt: null};
     delete next.archivedWith;
     if(!await write([{store:'invoices', put:next}])) return;
@@ -1718,12 +1896,13 @@ window.JTZip = (function(){
   }
   async function archiveInvoice(id){
     const rec = S.get('invoices', id);
-    if(!rec || !confirm(`Delete invoice #${rec.data.invNo || '—'}? It moves to the Archive, where you can restore it.`)) return;
+    if(!rec || !confirm(`Delete ${typeOf(rec.data)} #${rec.data.invNo || '—'}? It moves to the Archive, where you can restore it.`)) return;
     rec.deletedAt = rec.updatedAt = now();
     if(!await write([{store:'invoices', put:rec}])) return;
+    switchKind(typeOf(rec.data));
     if(current.id === id){
       if(isDirty()) current.loadedAt = rec.updatedAt;
-      else setEditor({}, {}, {todayDates:true});
+      else setEditor(blankData(kind), {}, {todayDates:true});
     }
     closeDrawer(); render(); toast('Moved to the Archive');
   }
@@ -1731,8 +1910,8 @@ window.JTZip = (function(){
     const c = S.get('customers', id);
     if(!c) return;
     const history = customerHistory(id);
-    const choices = [{label: history.length ? 'Delete customer, keep invoices' : 'Delete customer', value:'only', primary:true}];
-    if(history.length) choices.push({label:`Delete customer and ${history.length} invoice${history.length === 1 ? '' : 's'}`, value:'all'});
+    const choices = [{label: history.length ? 'Delete customer, keep their documents' : 'Delete customer', value:'only', primary:true}];
+    if(history.length) choices.push({label:`Delete customer and ${countDocs(history)}`, value:'all'});
     const answer = await ask(`Delete ${custLabel(c)}?`, 'This moves to the Archive, where you can restore it.', choices);
     if(!answer) return;
     const time = now();
@@ -1751,7 +1930,7 @@ window.JTZip = (function(){
     const ops = [{store, put:item}];
     if(type === 'customer'){
       const together = S.all('invoices').filter(i => i.deletedAt && i.archivedWith === id);
-      if(together.length && confirm(`Also restore the ${together.length} invoice(s) deleted along with this customer?`))
+      if(together.length && confirm(`Also restore the ${countDocs(together)} deleted along with this customer?`))
         together.forEach(i => { const c = {...i, deletedAt:null, updatedAt:time}; delete c.archivedWith; ops.push({store:'invoices', put:c}); });
     }
     if(!await write(ops)) return;
@@ -1761,13 +1940,14 @@ window.JTZip = (function(){
     const store = type === 'invoice' ? 'invoices' : 'customers';
     const item = S.get(store, id);
     if(!item) return;
-    const label = type === 'invoice' ? 'invoice #' + (item.data.invNo || '—') : 'customer ' + custLabel(item);
+    const label = type === 'invoice' ? `${typeOf(item.data)} #${item.data.invNo || '—'}` : 'customer ' + custLabel(item);
     if(!confirm(`Permanently delete ${label}? This cannot be undone.`)) return;
     const ops = [{store, del:id}];
     if(type === 'customer') S.all('invoices').filter(i => i.customerId === id)
       .forEach(i => ops.push({store:'invoices', put:{...i, customerId:null, vehicleId:null, updatedAt:now()}}));
     if(!await write(ops)) return;
     if(current.id === id) current = blankCurrent();
+    Object.values(drafts).forEach(d => { if(d.current.id === id) d.current = blankCurrent(); });
     render(); toast('Permanently deleted');
   }
   function renderArchive(){
@@ -1777,8 +1957,8 @@ window.JTZip = (function(){
     const when = x => 'deleted ' + new Date(x.deletedAt).toLocaleString('en-NZ');
     const inv = S.all('invoices').filter(i => i.deletedAt).sort((a,b) => b.deletedAt.localeCompare(a.deletedAt));
     const cust = S.all('customers').filter(c => c.deletedAt).sort((a,b) => b.deletedAt.localeCompare(a.deletedAt));
-    $('#aInvoices').innerHTML = inv.map(i => item('invoice', i.id, `#${i.data.invNo || '—'} · ${i.data.custName || 'No customer'}`,
-      `${formatDate(i.data.invDate)} · ${money(E.totalOf(i.data))} · ${when(i)}`)).join('') || '<li class="empty">No deleted invoices.</li>';
+    $('#aInvoices').innerHTML = inv.map(i => item('invoice', i.id, `${Noun(typeOf(i.data))} #${i.data.invNo || '—'} · ${i.data.custName || 'No customer'}`,
+      `${formatDate(i.data.invDate)} · ${money(E.totalOf(i.data))} · ${when(i)}`)).join('') || '<li class="empty">No deleted invoices or quotes.</li>';
     $('#aCustomers').innerHTML = cust.map(c => item('customer', c.id, custLabel(c), `${c.folderId} · ${when(c)}`)).join('') || '<li class="empty">No deleted customers.</li>';
   }
 
@@ -1786,6 +1966,7 @@ window.JTZip = (function(){
   function cleanData(raw){
     const d = E.splitVehicle({...(raw || {})});
     delete d._record; delete d.vehName;
+    if(d.docType !== 'quote') delete d.docType;
     E.TEXT_FIELDS.forEach(k => d[k] = str(d[k]));
     d.items = (Array.isArray(d.items) ? d.items : []).filter(x => x && typeof x === 'object')
       .map(x => ({...x, item:str(x.item), desc:str(x.desc), qty:str(x.qty), unit:str(x.unit), disc:str(x.disc)}));
@@ -1848,7 +2029,7 @@ window.JTZip = (function(){
       const {data, ...record} = r;
       const c = byId.get(r.customerId);
       const folder = c ? (fileSafe(c.folderId) || 'Customer') : '_no_customer';
-      const base = (r.deletedAt ? 'archive/' : '') + `invoices/${folder}/${winSafe(fileSafe(data.invNo)) || 'no-number'}`;
+      const base = (r.deletedAt ? 'archive/' : '') + `${typeOf(data)}s/${folder}/${winSafe(fileSafe(data.invNo)) || 'no-number'}`;
       let path = base + '.json', n = 2;
       while(used.has(path.toLowerCase())) path = base + '_' + (n++) + '.json';
       used.add(path.toLowerCase());
@@ -1882,7 +2063,7 @@ window.JTZip = (function(){
     const rawCustomers = parse(list.text, list.name);
     if(!Array.isArray(rawCustomers)) throw new Error('customers.json is not a list.');
     const out = {customers: rawCustomers.filter(c => c && c.id).map(cleanCustomer), invoices:[]};
-    files.filter(x => x.name.startsWith(root) && /^(archive\/)?invoices\/[^/]+\/[^/]+\.json$/.test(x.name.slice(root.length))).forEach(x => {
+    files.filter(x => x.name.startsWith(root) && /^(archive\/)?(invoices|quotes)\/[^/]+\/[^/]+\.json$/.test(x.name.slice(root.length))).forEach(x => {
       const data = parse(x.text, x.name);
       const record = data && data._record;
       if(!record || !record.id) throw new Error(x.name + ' is missing its record details.');
@@ -1903,11 +2084,11 @@ window.JTZip = (function(){
       if(!data || typeof data !== 'object' || Array.isArray(data) || !E.TEXT_FIELDS.some(k => k in data) && !data.items)
         throw new Error('That file is not an invoice or a backup.');
       // a single invoice: open it in the maker as a new, unsaved invoice
-      if(!confirmDiscard()) return;
+      if(!inMaker(typeOf(data), confirmDiscard)) return;
       const d = {...data}; delete d._record;
       setEditor(d, {}, {});
       baseline = ''; // not saved yet
-      go('editor');
+      go(viewOf(kind));
       toast('Imported ' + file.name + '. Press Save invoice to keep it.');
     }catch(e){ alert('Could not import: ' + e.message); }
   }
@@ -1961,13 +2142,13 @@ window.JTZip = (function(){
     const dlg = $('#importDialog');
     const vehicles = incoming.customers.reduce((n,c) => n + c.vehicles.length, 0);
     const archived = [...incoming.customers, ...incoming.invoices].filter(x => x.deletedAt).length;
-    $('#importSummary').innerHTML = `<strong>${esc(fileName)}</strong> contains ${incoming.customers.length} customer(s), ${vehicles} vehicle(s) and ${incoming.invoices.length} invoice(s), including ${archived} item(s) in the Archive.`;
+    $('#importSummary').innerHTML = `<strong>${esc(fileName)}</strong> contains ${incoming.customers.length} customer(s), ${vehicles} vehicle(s) and ${countDocs(incoming.invoices) || '0 invoices'}, including ${archived} item(s) in the Archive.`;
     const chosen = () => dlg.querySelector('[name=importMode]:checked').value;
     const describe = () => {
       const mode = chosen(), {counts} = plan(incoming, mode);
       const line = (name, c) => `<tr><td>${name}</td><td>${c.added}</td><td>${c.updated}</td><td>${c.kept}</td><td>${c.removed}</td></tr>`;
       $('#importPlan').innerHTML = `<table class="plan"><thead><tr><th></th><th>Added</th><th>Updated</th><th>Unchanged</th><th>Removed</th></tr></thead>
-        <tbody>${line('Customers', counts.customers)}${line('Invoices', counts.invoices)}</tbody></table>
+        <tbody>${line('Customers', counts.customers)}${line('Invoices and quotes', counts.invoices)}</tbody></table>
         <p class="hint">${mode === 'merge' ? 'Where both have the same record, the most recently edited copy wins. Vehicles from both are kept. Records you permanently deleted come back if the file still has them.'
           : 'Everything saved on this device is replaced with the contents of the file.'}</p>`;
     };
@@ -1978,14 +2159,20 @@ window.JTZip = (function(){
     $('#btnImportBackupFirst').onclick = downloadBackup;
     $('#btnImportGo').onclick = async () => {
       const mode = chosen();
-      if(mode === 'replace' && !confirm('Replace all customers and invoices on this device with this file? This cannot be undone.')) return;
+      if(mode === 'replace' && !confirm('Replace all customers, invoices and quotes on this device with this file? This cannot be undone.')) return;
       if(!await write(plan(incoming, mode).ops)) return;
       dlg.close();
-      if(current.id){
+      // bring both makers up to date with the imported records
+      const back = kind;
+      [back === 'quote' ? 'invoice' : 'quote', back].forEach(type => {
+        if(type !== kind && !drafts[type]) return;
+        switchKind(type);
+        if(!current.id) return;
         const rec = S.get('invoices', current.id);
         if(!rec) current = blankCurrent();
-        else if(!isDirty() && rec.updatedAt !== current.loadedAt){ current.id = null; openQuietly(rec); }
-      }
+        else if(!isDirty() && rec.updatedAt !== current.loadedAt) openQuietly(rec);
+      });
+      switchKind(back);
       closeDrawer(); render();
       toast(mode === 'merge' ? 'Backup merged' : 'Data replaced from backup');
     };
@@ -2013,20 +2200,25 @@ window.JTZip = (function(){
     if(act === 'show-customer') openDrawer('customer', id);
     if(act === 'open-invoice') openInvoice(id);
     if(act === 'dup-invoice') duplicate(id);
+    if(act === 'convert'){
+      const rec = S.get('invoices', id);
+      if(rec) convertToInvoice(rec.data, rec);
+    }
     if(act === 'paid') setStatus(id, 'PAID');
     if(act === 'archive-invoice') archiveInvoice(id);
     if(act === 'archive-customer') archiveCustomer(id);
     if(act === 'edit-customer') editCustomer(id);
     if(act === 'restore') restore(type, id);
     if(act === 'purge') purge(type, id);
-    if(act === 'new-for'){
+    if(act === 'new-for' || act === 'quote-for'){
       const c = S.get('customers', id);
       const v = c.vehicles.length === 1 ? c.vehicles[0] : null;
+      const type = act === 'quote-for' ? 'quote' : 'invoice';
       const extra = {custName:c.name, custEmail:c.email, custPhone:c.phone, custAddr:c.addr, vehReg: v ? v.reg : '', vehMake: v ? v.make : '', vehModel: v ? v.model : ''};
-      if(!newInvoice('preset', extra)) return;
+      if(!inMaker(type, () => newInvoice('preset', extra))) return;
       current.customerId = c.id; current.vehicleId = v ? v.id : null;
       if(v && v.km) $('#vehKm').placeholder = 'Last: ' + v.km;
-      go('editor'); window.scrollTo(0,0);
+      go(viewOf(type)); window.scrollTo(0,0);
     }
   });
   document.addEventListener('keydown', e => {
@@ -2036,22 +2228,23 @@ window.JTZip = (function(){
   document.addEventListener('change', e => { if(e.target.id === 'drawerStatus') setStatus(e.target.dataset.id, e.target.value); });
   $('#drawerClose').addEventListener('click', closeDrawer);
   $('#btnSave').addEventListener('click', save);
+  $('#btnConvert').addEventListener('click', () => convertToInvoice(E.collect(true), {...current}));
   $('#btnBannerNew').addEventListener('click', () => newInvoice('preset'));
   $('#btnAddCustomer').addEventListener('click', () => editCustomer(null));
   $('#cSearch').addEventListener('input', renderCustomers);
-  ['#mSearch','#mStatus','#mMin','#mMax'].forEach(s => $(s).addEventListener('input', renderManager));
+  ['#mSearch','#mType','#mStatus','#mMin','#mMax'].forEach(s => $(s).addEventListener('input', renderManager));
   $('#mAmountMode').addEventListener('input', () => { showAmountInputs(); renderManager(); });
   $('#mPreset').addEventListener('input', () => { applyPreset(); renderManager(); });
   ['#mFrom','#mTo'].forEach(s => $(s).addEventListener('input', () => { $('#mPreset').value = 'custom'; renderManager(); }));
   $('#mSort').addEventListener('input', () => { const [key, dir] = $('#mSort').value.split(':'); sort = {key, dir:+dir}; renderManager(); });
   $('#btnClearFilters').addEventListener('click', () => {
-    $('#mSearch').value = ''; $('#mStatus').value = 'all'; $('#mAmountMode').value = 'any'; $('#mMin').value = ''; $('#mMax').value = '';
+    $('#mSearch').value = ''; $('#mType').value = 'all'; $('#mStatus').value = 'all'; $('#mAmountMode').value = 'any'; $('#mMin').value = ''; $('#mMax').value = '';
     $('#mPreset').value = 'all'; applyPreset(); showAmountInputs(); renderManager();
   });
   $('#btnBackup').addEventListener('click', downloadBackup);
   $('#btnRestore').addEventListener('click', () => $('#fileBackup').click());
   $('#fileBackup').addEventListener('change', e => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if(file) importFile(file); });
-  window.addEventListener('beforeunload', e => { if(isDirty()){ e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if(anyDirty()){ e.preventDefault(); e.returnValue = ''; } });
   // pick up changes made in another tab
   const refresh = () => { if(!saving) render(); };
   S.onExternalChange(refresh);
@@ -2071,7 +2264,7 @@ window.JTZip = (function(){
       found.customers.forEach(c => ops.push({store:'customers', put:c}));
       found.invoices.forEach(i => { if(!S.get('invoices', i.id)) ops.push({store:'invoices', put:i}); });
       // the old list is left where it is, as a safety net
-      if(await write(ops) && found.invoices.length) toast(`Copied ${found.invoices.length} saved invoice(s) into the Invoice Manager`);
+      if(await write(ops) && found.invoices.length) toast(`Copied ${found.invoices.length} saved invoice(s) into the Document Manager`);
     }
     const warn = S.warning();
     $('#storageWarn').textContent = warn; $('#storageWarn').hidden = !warn;
