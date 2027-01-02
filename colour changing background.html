@@ -55,17 +55,20 @@
     padding: 3px 8px; border: 2px solid #c8c8c8; border-radius: 6px; font: inherit;
   }
   .check { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #fullscreenBox {
+  .check input {
     -webkit-appearance: none; appearance: none; flex: none;
     width: 34px; height: 34px; background: #fff; border: 3px solid #000;
     display: grid; place-content: center; cursor: pointer; outline: none;
   }
-  #fullscreenBox:checked::after {
+  .check input:checked::after {
     content: ""; width: 11px; height: 21px; margin-top: -5px;
     border: solid #228b22; border-width: 0 6px 6px 0; transform: rotate(45deg);
   }
-  #fullscreenBox:disabled { opacity: .5; cursor: default; }
+  .check input:disabled { opacity: .5; cursor: default; }
   .fades { transition: none; }
+  button[aria-disabled="true"] { opacity: .4; cursor: default; }
+  /* Idle: nothing on screen but the colour, mouse pointer included */
+  html.idle, html.idle * { cursor: none !important; }
 
   /* Smaller screens and phones */
   @media (max-width: 700px), (max-height: 460px) {
@@ -111,6 +114,8 @@
       <label class="check">Fullscreen on / off <input id="fullscreenBox" type="checkbox"></label>
       <div id="noFullscreen" hidden>Not supported by this browser</div>
     </dd>
+    <dt><kbd>S</kbd></dt>
+    <dd><label class="check">Sync Mode <input id="syncBox" type="checkbox" autocomplete="off"></label></dd>
     <dt><kbd>Esc</kbd></dt><dd>Close this panel / leave fullscreen</dd>
   </dl>
 </div>
@@ -146,26 +151,28 @@ function normaliseColour([r, g, b], target = 150) {
   return [r, g, b];
 }
 
-let order = COLOURS.map(([c, name]) => ({ rgb: normaliseColour(c), name }));
+const palette = COLOURS.map(([c, name]) => ({ rgb: normaliseColour(c), name }));
+let order = [...palette];
 
 const same = (a, b) => a.rgb.join() === b.rgb.join();
+const hasRepeat = list => list.some((c, i) => i > 0 && same(c, list[i - 1]));
 
-function shuffle(list) {
+function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
   }
   return list;
 }
 
-// New random order that starts on the current colour, never repeats a colour
+// New random order that starts on the given colour(s), never repeats a colour
 // back to back, and always holds exactly the same 40 entries.
-function reorder(current) {
-  const rest = order.filter(c => c !== current);
+function reorder(...start) {
+  const rest = order.filter(c => !start.includes(c));
   let next;
   do {
-    next = [current, ...shuffle(rest)];
-  } while (next.some((c, i) => i > 0 && same(c, next[i - 1])));
+    next = [...start, ...shuffle(rest)];
+  } while (hasRepeat(next));
   return next;
 }
 
@@ -185,6 +192,56 @@ function fadeSeconds(level) {
     : middle * (fastest / middle) ** ((level - 40) / 60);
 }
 
+// ---- Sync Mode ----
+// The colour depends only on the UTC clock, so every device running this file agrees.
+const SYNC_CYCLE_MS = 3 * 60 * 60 * 1000;   // 10,800,000 ms
+const SYNC_FADE_SECONDS = 10;               // 10 = 1080 fades per cycle, 270 = 40 fades
+const SYNC_SEED = 20270102;                 // changing this changes the preset order
+const SYNC_JOIN_SECONDS = 1.5;              // soft cross-fade when ticking the box
+
+// Small seeded random generator: same seed, same numbers, on every device
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), a | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Fills the 3 hours with shuffled rounds of all 40 colours, with no back-to-back
+// repeats, including where the cycle wraps round to the start
+function buildSyncOrder() {
+  const random = seededRandom(SYNC_SEED);
+  const length = SYNC_CYCLE_MS / (SYNC_FADE_SECONDS * 1000);
+  const sequence = [];
+  while (sequence.length < length) {
+    const isLast = sequence.length + palette.length >= length;
+    let round, check;
+    do {
+      round = shuffle([...palette], random);
+      check = [...sequence.slice(-1), ...round];
+      if (isLast) check.push(sequence[0] ?? round[0]);
+    } while (hasRepeat(check));
+    sequence.push(...round);
+  }
+  return sequence;
+}
+const syncOrder = buildSyncOrder();
+
+// Read fresh from the clock every frame, so it can never drift
+function syncPosition() {
+  const stepMs = SYNC_FADE_SECONDS * 1000;
+  const inCycle = Date.now() % SYNC_CYCLE_MS;
+  const i = Math.floor(inCycle / stepMs);
+  return {
+    from: syncOrder[i],
+    to: syncOrder[(i + 1) % syncOrder.length],
+    t: (inCycle % stepMs) / stepMs
+  };
+}
+
 const $ = id => document.getElementById(id);
 const speedText = $("speedText"), name1 = $("name1"), name2 = $("name2");
 const controls = $("controls"), panel = $("panel"), cog = $("cog");
@@ -198,16 +255,25 @@ let lastInput = performance.now();
 let lastFrame = null;
 let uiAlpha = 1;
 let tapWokeUi = false;
+let syncOn = false;
+let shownColour = order[0].rgb;
+let joinFrom = null, joinStart = 0;
 
 // 2 decimals up to 1 s, 1 decimal up to 10 s, whole seconds above that
 function formatSeconds(s) {
   return s.toFixed(s > 10 ? 0 : s > 1 ? 1 : 2);
 }
 
+function showSpeed() {
+  speedText.textContent = syncOn ? "Sync Mode" : `Fade Speed: ${level}`;
+  const seconds = syncOn ? SYNC_FADE_SECONDS : formatSeconds(fadeSeconds(level));
+  $("fadeTime").textContent = `Time per fade (seconds): ${seconds}`;
+}
+
 function setLevel(value) {
+  if (syncOn) return;   // the speed is fixed, otherwise devices would disagree
   level = Math.max(1, Math.min(value, 100));
-  speedText.textContent = `Fade Speed: ${level}`;
-  $("fadeTime").textContent = `Time per fade (seconds): ${formatSeconds(fadeSeconds(level))}`;
+  showSpeed();
 }
 
 function setPanel(open) {
@@ -217,6 +283,7 @@ function setPanel(open) {
 
 function wake() {
   lastInput = performance.now();
+  root.classList.remove("idle");
 }
 
 // The webkit names cover older iPads and Safari
@@ -245,7 +312,15 @@ if (!enterFullscreen) {
   $("noFullscreen").hidden = false;
 }
 
-addEventListener("pointermove", wake);
+// Some browsers report a "move" when the page changes under a still mouse,
+// so only count it if the pointer has really changed position
+let pointerAt = "";
+addEventListener("pointermove", e => {
+  const at = `${e.screenX},${e.screenY}`;
+  if (at !== pointerAt) wake();
+  pointerAt = at;
+});
+addEventListener("wheel", wake, { passive: true });
 addEventListener("pointerdown", e => {
   tapWokeUi = uiAlpha === 0;       // first tap on hidden controls only reveals them
   wake();
@@ -306,6 +381,30 @@ const toggleNames = () => {
   $("hideColour").textContent = showNames ? "Hide Colour" : "Show Colour";
 };
 onButton("hideColour", toggleNames);
+
+const syncBox = $("syncBox");
+function setSync(on) {
+  stopHold();
+  joinFrom = shownColour;
+  joinStart = performance.now();
+  if (on) {
+    if (showNames) toggleNames();   // names start hidden, Hide Colour / H still work
+  } else {
+    // Carry on from the same point in the same fade, so nothing jumps
+    const here = syncPosition();
+    order = reorder(here.from, here.to);
+    index = 0;
+    t = here.t;
+  }
+  syncOn = on;
+  for (const id of ["speedUp", "slowDown"]) $(id).setAttribute("aria-disabled", String(on));
+  showSpeed();
+}
+syncBox.addEventListener("change", () => setSync(syncBox.checked));
+function toggleSync() {
+  syncBox.checked = !syncBox.checked;
+  setSync(syncBox.checked);
+}
 onButton("cog", () => setPanel(panel.hidden));
 
 addEventListener("keydown", e => {
@@ -320,6 +419,8 @@ addEventListener("keydown", e => {
     toggleFullscreen();
   } else if (key === "h" && !e.repeat) {
     toggleNames();
+  } else if (key === "s" && !e.repeat) {
+    toggleSync();
   } else if (e.key === "Escape") {
     setPanel(false);
   }
@@ -332,35 +433,52 @@ function frame(now) {
   const dt = lastFrame === null ? 0 : Math.min(Math.max((now - lastFrame) / 1000, 0), 0.1);
   lastFrame = now;
 
-  t += dt / fadeSeconds(level);
-  if (t >= 1) {
-    t = 0;
-    index++;
-    if (index >= order.length - 1) {
-      order = reorder(order[index]);
-      index = 0;
+  let from, to, mix;
+  if (syncOn) {
+    ({ from, to, t: mix } = syncPosition());
+  } else {
+    t += dt / fadeSeconds(level);
+    if (t >= 1) {
+      t = 0;
+      index++;
+      if (index >= order.length - 1) {
+        order = reorder(order[index]);
+        index = 0;
+      }
     }
+    from = order[index];
+    to = order[index + 1];
+    mix = t;
   }
 
-  const from = order[index], to = order[index + 1];
-  const background = blend(from.rgb, to.rgb, t);
+  let background = blend(from.rgb, to.rgb, mix);
+  if (joinFrom) {
+    const k = Math.max((now - joinStart) / 1000 / SYNC_JOIN_SECONDS, 0);
+    if (k < 1) background = blend(joinFrom, background, k);
+    else joinFrom = null;
+  }
+  shownColour = background;
   document.body.style.backgroundColor = rgb(background);
 
-  // Controls and speed text fade out after 30 s without input
+  // Everything fades out after 30 s without input, even with the panel open
   const idle = (now - lastInput) / 1000;
-  uiAlpha = panel.hidden
-    ? 1 - Math.min(Math.max((idle - IDLE_SECONDS) / FADE_OUT_SECONDS, 0), 1)
-    : 1;
+  uiAlpha = 1 - Math.min(Math.max((idle - IDLE_SECONDS) / FADE_OUT_SECONDS, 0), 1);
   for (const el of document.querySelectorAll(".fades")) el.style.opacity = uiAlpha;
+  if (uiAlpha === 0) {
+    if (!panel.hidden) setPanel(false);   // so no invisible checkbox can be tapped
+    root.classList.add("idle");
+  } else {
+    root.classList.remove("idle");
+  }
 
   name1.hidden = name2.hidden = !showNames;
   if (showNames) {
-    const textColour = rgb(blend(invert(from.rgb), invert(background), t));
+    const textColour = rgb(blend(invert(from.rgb), invert(background), mix));
     name1.textContent = from.name;
     name2.textContent = to.name;
     name1.style.color = name2.style.color = textColour;
-    name1.style.opacity = 1 - t;
-    name2.style.opacity = t;
+    name1.style.opacity = 1 - mix;
+    name2.style.opacity = mix;
   }
 
   requestAnimationFrame(frame);
